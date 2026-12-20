@@ -1,16 +1,20 @@
-; Draw a centered isometric floor with 8 x 8 equal tiles.
-; Clears the screen and clobbers AF, BC, DE and HL.
+ROOM_BUFFER equ $c000
+SCREEN_BITMAP_SIZE equ 6144
+SCREEN_SIZE equ 6912
+
+; Draw a centered isometric floor in the room buffer.
+; Clears the buffer and clobbers AF, BC, DE and HL.
 draw_floor:
     xor a
-    ld hl, $4000
-    ld de, $4001
-    ld bc, 6143
+    ld hl, ROOM_BUFFER
+    ld de, ROOM_BUFFER + 1
+    ld bc, SCREEN_BITMAP_SIZE - 1
     ld (hl), a
     ldir
 
-    ld hl, $5800
-    ld de, $5801
-    ld bc, 767
+    ld hl, ROOM_BUFFER + SCREEN_BITMAP_SIZE
+    ld de, ROOM_BUFFER + SCREEN_BITMAP_SIZE + 1
+    ld bc, SCREEN_SIZE - SCREEN_BITMAP_SIZE - 1
     ld (hl), $47
     ldir
 
@@ -70,6 +74,16 @@ draw_floor:
     ld c, a
     dec h
     jr nz, .dot_row
+    ret
+
+; Copy the finished room to the display and draw subsequent pixels there.
+show_room:
+    ld hl, ROOM_BUFFER
+    ld de, $4000
+    ld bc, SCREEN_SIZE
+    ldir
+    ld a, $40
+    ld (bitmap_page), a
     ret
 
 ; Save and draw the opaque pixels of the current player frame.
@@ -309,7 +323,9 @@ floor_pixel_address:
     rrca
     rrca
     rrca
-    or $40
+    ld h, a
+    ld a, (bitmap_page)
+    or h
     ld h, a
     ld a, c
     and 7
@@ -343,3 +359,4 @@ floor_pixel_address:
 
 floor_pixel_masks:
     db $80, $40, $20, $10, $08, $04, $02, $01
+bitmap_page: db ROOM_BUFFER / 256

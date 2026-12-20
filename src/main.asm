@@ -19,6 +19,7 @@ start:
     ld sp, $fffe
     call draw_floor
     call draw_room
+    call show_room
     call show_player
     im 1
     ei
@@ -463,6 +464,7 @@ room_data_end:
 code_end:
 
     ASSERT start = $8000, Update the BASIC loader when changing the start address
+    ASSERT code_end <= ROOM_BUFFER, Code must not overlap the room buffer
     EMPTYTAP "main.tap"
     SAVETAP "main.tap", BASIC, "loader", basic_loader, basic_line_end - basic_loader, 10
     SAVETAP "main.tap", CODE, "main", start, code_end - start

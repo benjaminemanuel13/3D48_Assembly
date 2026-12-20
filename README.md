@@ -3,9 +3,12 @@
 This project uses SjASMPlus to build a 48K `.tap` tape and DeZog to debug it in
 CSpect. The sample draws an isometric floor with an 8 x 8 tile grid and cycles the
 border colours using standard Z80 instructions. The `draw_floor` routine is in
-`src\graphics.asm`; it clears the screen and sets white ink on black paper. CSpect
+`src\graphics.asm`; it clears the room buffer and sets white ink on black paper. CSpect
 emulates a Spectrum Next, so use a 48K Spectrum emulator to verify machine-specific
 behaviour and timing.
+
+The floor and room are drawn once into a screen-sized buffer at `$c000`, then copied
+to the display before the player is drawn. Subsequent sprite drawing uses the display.
 
 Each uncovered tile has a center dot. The player starts on the bottom tile. Hold
 **P** to move up-right, **L** down-left, **Z** up-left, or **X** down-right along
