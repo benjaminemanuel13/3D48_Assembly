@@ -1,0 +1,47 @@
+# ZX Spectrum 48K assembly skeleton
+
+This project uses SjASMPlus to build a 48K `.tap` tape and DeZog to debug it in
+CSpect. The sample draws an isometric floor with an 8 x 8 tile grid and cycles the
+border colours using standard Z80 instructions. The `draw_floor` routine is in
+`src\graphics.asm`; it clears the screen and sets white ink on black paper. CSpect
+emulates a Spectrum Next, so use a 48K Spectrum emulator to verify machine-specific
+behaviour and timing.
+
+Each uncovered tile has a center dot. The player starts on the bottom tile. Hold
+**P** to move up-right, **L** down-left, **Z** up-left, or **X** down-right along
+the isometric grid in half-tile steps. The player in `Sprites\player.asm` has four
+walking frames, cycling once every two tiles moved. The player's center cannot
+leave the floor, enter a tile containing a block or statue, or rest on its shared edge.
+
+The room is defined in `Rooms\room01.map` as eight rows of eight values:
+`0` leaves a floor tile, `1` draws an opaque 10-pixel-high block, and `2` draws the
+30-pixel-high statue in `Sprites\gargoyle.asm`. The first value is the top tile; rows
+run down-left and columns run down-right. The bottom tile must be `0`. Rebuild after
+editing the map. Foreground objects cover the player where they overlap.
+
+## Requirements
+
+- SjASMPlus at `C:\Next\SJASMPlus\sjasmplus-1.23.1.win\sjasmplus.exe`.
+- CSpect and its DeZog plugin at `C:\Next\CSpect`.
+- The VS Code DeZog extension (`maziac.dezog`).
+
+## Build and debug
+
+Open this folder in VS Code and press **F5**, or select **Build and debug in CSpect**
+in Run and Debug. VS Code assembles `src\main.asm`, starts CSpect, and connects DeZog.
+Execution starts paused at `start`; press **F5** again to run, or step through the source.
+Close CSpect after debugging before starting another session: its debugger uses port 11000.
+
+Use **Ctrl+Shift+B** to build without launching CSpect. The generated `main.tap`,
+`main.bin`, and `main.sld` files are placed in the project root. Load `main.tap` in a
+48K Spectrum emulator using `LOAD ""` and start tape playback. The BASIC loader
+automatically loads and runs the machine code.
+
+After a successful VS Code build, `main.tap` is also copied to
+`C:\Next\Projects\3D48_Assembly_Designer\3D48_Assembly_Designer\3D48_Assembly_Designer\wwwroot\games`,
+overwriting the existing file. Update the copy task in `.vscode\tasks.json` if the
+designer is installed elsewhere.
+
+DeZog cannot load a TAP into CSpect, so debugging loads `main.bin` directly instead of
+running the tape loader. If your tools are installed elsewhere, update their paths in
+`.vscode\tasks.json` and `.vscode\start-cspect.ps1`.

@@ -1,0 +1,23 @@
+2259.R CD 6C 22     call SUB_226C
+
+225C.R 3E 07        ld a,07h
+225E.R BA           cp d
+225F.R 9F           sbc a,a
+2260.R CD 6C 22     call SUB_226C
+
+2263.R 07           rlca
+2264.R 07           rlca
+2265.R E6 50        and 50h
+2267.R 47           ld b,a
+2268.R 3E 08        ld a,08h
+226A.R BA           cp d
+226B.R 9F           sbc a,a
+
+226C.R SUB_226C:
+226C.R AE           xor (hl)
+226D.R A0           and b
+226E.R AE           xor (hl)
+226F.R 77           ld (hl),a
+2270.R 23           inc hl
+2271.R 78           ld a,b
+2272.R C9           ret

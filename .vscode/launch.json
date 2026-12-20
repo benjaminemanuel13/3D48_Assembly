@@ -1,0 +1,26 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Build and debug in CSpect",
+            "type": "dezog",
+            "request": "launch",
+            "preLaunchTask": "Build and start CSpect",
+            "remoteType": "cspect",
+            "rootFolder": "${workspaceFolder}",
+            "sjasmplus": [
+                {
+                    "path": "main.sld"
+                }
+            ],
+            "loadObjs": [
+                {
+                    "path": "main.bin",
+                    "start": "start"
+                }
+            ],
+            "execAddress": "start",
+            "startAutomatically": false
+        }
+    ]
+}

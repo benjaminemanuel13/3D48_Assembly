@@ -1,0 +1,82 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Assemble",
+            "type": "process",
+            "command": "C:\\Next\\SJASMPlus\\sjasmplus-1.23.1.win\\sjasmplus.exe",
+            "args": [
+                "--nologo",
+                "--cleanonerror",
+                "--fullpath=on",
+                "-Wno-backslash",
+                "--sld=main.sld",
+                "src\\main.asm"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": {
+                "owner": "sjasmplus",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^(.*)\\(([0-9]+)\\): (error|warning): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "severity": 3,
+                    "message": 4
+                }
+            }
+        },
+        {
+            "label": "Copy TAP to designer",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Copy-Item -LiteralPath 'main.tap' -Destination 'C:\\Next\\Projects\\3D48_Assembly_Designer\\3D48_Assembly_Designer\\3D48_Assembly_Designer\\wwwroot\\games\\main.tap' -Force -ErrorAction Stop"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build assembly",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Assemble",
+                "Copy TAP to designer"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Start CSpect",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.vscode\\start-cspect.ps1"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Build and start CSpect",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Build assembly",
+                "Start CSpect"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}
