@@ -1,6 +1,8 @@
 ; 16 x 23 pixels per frame: . is transparent, X is black, # is white.
 player_frames:
     dw player_frame_0, player_frame_1, player_frame_2, player_frame_3
+    ; Crouch for take-off and landing, then rising and falling poses.
+    dw player_frame_4, player_frame_5, player_frame_6
 
 player_frame_0:
     db "......####......"
@@ -106,7 +108,88 @@ player_frame_3:
     db "..###....####..."
 player_frame_3_end:
 
+player_frame_4:
+    db "................"
+    db "................"
+    db "................"
+    db "......####......"
+    db ".....#XXXX#....."
+    db ".....#X##X#....."
+    db ".....#XXXX#....."
+    db ".....#X##X#....."
+    db "......####......"
+    db ".......##......."
+    db "....########...."
+    db "...#X#XXXX#X#..."
+    db "..#XX#X##X#XX#.."
+    db "..#X##XXXX##X#.."
+    db "..###X#XX#X###.."
+    db "....#X#XX#X#...."
+    db "....#XXXXXX#...."
+    db "....########...."
+    db "...#XXXXXXXX#..."
+    db "..#XX#X##X#XX#.."
+    db "..#X#.#..#.#X#.."
+    db ".#XX#......#XX#."
+    db ".####......####."
+player_frame_4_end:
+
+player_frame_5:
+    db "..##..####..##.."
+    db "..#X##XXXX##X#.."
+    db "..#X##X##X##X#.."
+    db "..#X##XXXX##X#.."
+    db "..#X##X##X##X#.."
+    db "..#X#.####.#X#.."
+    db "..#X#..##..#X#.."
+    db "..#X########X#.."
+    db "...#X#XXXX#X#..."
+    db "....##X##X##...."
+    db "....#XXXXXX#...."
+    db "....#X#XX#X#...."
+    db "....#X#XX#X#...."
+    db "....#XXXXXX#...."
+    db "....########...."
+    db ".....#XXXX#....."
+    db ".....#X##X#....."
+    db ".....#XXXX#....."
+    db ".....#X##X#....."
+    db ".....#XXXX#....."
+    db "......#XX#......"
+    db "......####......"
+    db "................"
+player_frame_5_end:
+
+player_frame_6:
+    db "......####......"
+    db ".....#XXXX#....."
+    db ".....#X##X#....."
+    db ".....#XXXX#....."
+    db ".....#X##X#....."
+    db "......####......"
+    db ".......##......."
+    db "################"
+    db "#XXX#XXXXXX#XXX#"
+    db "#####X#XX#X#####"
+    db "....#X#XX#X#...."
+    db "....#X#XX#X#...."
+    db "....#XXXXXX#...."
+    db "....########...."
+    db "....#XXXXXX#...."
+    db "...#XX#..#XX#..."
+    db "...#X#....#X#..."
+    db "..#XX#....#XX#.."
+    db "..#X#......#X#.."
+    db ".#XX#......#XX#."
+    db ".#X#........#X#."
+    db ".###........###."
+    db "................"
+player_frame_6_end:
+
     ASSERT player_frame_0_end - player_frame_0 = 16 * 23, Player frame must be 16 by 23 pixels
     ASSERT player_frame_1_end - player_frame_1 = 16 * 23, Player frame must be 16 by 23 pixels
     ASSERT player_frame_2_end - player_frame_2 = 16 * 23, Player frame must be 16 by 23 pixels
     ASSERT player_frame_3_end - player_frame_3 = 16 * 23, Player frame must be 16 by 23 pixels
+    ASSERT player_frame_4_end - player_frame_4 = 16 * 23, Player frame must be 16 by 23 pixels
+    ASSERT player_frame_5_end - player_frame_5 = 16 * 23, Player frame must be 16 by 23 pixels
+    ASSERT player_frame_6_end - player_frame_6 = 16 * 23, Player frame must be 16 by 23 pixels

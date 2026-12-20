@@ -10,8 +10,13 @@ behaviour and timing.
 Each uncovered tile has a center dot. The player starts on the bottom tile. Hold
 **P** to move up-right, **L** down-left, **Z** up-left, or **X** down-right along
 the isometric grid in half-tile steps. The player in `Sprites\player.asm` has four
-walking frames, cycling once every two tiles moved. The player's center cannot
-leave the floor, enter a tile containing a block or statue, or rest on its shared edge.
+walking frames, cycling once every two tiles moved, plus crouch, rising, and
+falling frames for jumps. The player's center cannot leave the floor, enter a tile
+containing a statue, or enter a block tile while on the ground.
+
+Press **Space** to jump (14 pixels high). Hold a direction with Space to jump onto
+a block; the player can then walk along adjoining block tops and falls back to the
+floor when walking off the edge. Statues are always solid.
 
 The room is defined in `Rooms\room01.map` as eight rows of eight values:
 `0` leaves a floor tile, `1` draws an opaque 10-pixel-high block, and `2` draws the

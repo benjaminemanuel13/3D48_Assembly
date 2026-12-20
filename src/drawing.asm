@@ -130,8 +130,15 @@ prepare_player_occluders:
 .column:
     ld a, (hl)
     or a
-    jr z, .next_tile
+    jp z, .next_tile
     ld (occlusion_tile), a
+    ; Blocks are below the player's feet once it is on or above their height.
+    cp 1
+    jr nz, .depth_test
+    ld a, (player_z)
+    cp BLOCK_HEIGHT
+    jp nc, .next_tile
+.depth_test:
     ld a, d
     add a, e
     add a, a
@@ -140,7 +147,7 @@ prepare_player_occluders:
     ld a, (occlusion_player_depth)
     cp b
     jr c, .test_bounds
-    jr nz, .next_tile
+    jp nz, .next_tile
     ld a, d
     add a, a
     add a, a
@@ -148,7 +155,7 @@ prepare_player_occluders:
     ld a, (player_row_quarter)
     cp b
     jr c, .test_bounds
-    jr nz, .next_tile
+    jp nz, .next_tile
 .test_bounds:
     ld a, d
     add a, e
@@ -162,14 +169,15 @@ prepare_player_occluders:
     ld b, a
     ld a, (player_y)
     sub 43
+    jr c, .lower_y_ok
     cp b
     jr c, .lower_y_ok
-    jr nz, .next_tile
+    jp nz, .next_tile
 .lower_y_ok:
     ld a, (player_y)
     add a, 18
     cp b
-    jr c, .next_tile
+    jp c, .next_tile
 
     push hl
     ld b, 0
@@ -354,37 +362,31 @@ occlusion_test_bounds:
 
 ; Clear the block silhouette, then draw its top and visible sides.
 draw_block:
+    ld a, (block_y)
+    sub 10
+    ld (block_clear_y), a
+    ld hl, block_clear_spans
+    ld a, 25
+    ld (block_clear_rows), a
+.clear_row:
     ld a, (block_x)
     sub 13
+    add a, (hl)
     ld b, a
-    ld a, (block_y)
-    sub 3
-    ld c, a
-    ld hl, block_insets
-.column:
-    ld a, (hl)
     inc hl
-    cp $ff
-    jr z, .edges
-    push bc
-    ld e, a
-    ld a, c
-    sub e
+    ld d, (hl)
+    inc hl
+    ld a, (block_clear_y)
     ld c, a
-    ld a, e
-    add a, a
-    add a, 11
-    ld d, a
-.clear:
-    call floor_clear_pixel
-    inc c
-    dec d
-    jr nz, .clear
-    pop bc
-    inc b
-    jr .column
+    call floor_clear_span
+    ld a, (block_clear_y)
+    inc a
+    ld (block_clear_y), a
+    ld a, (block_clear_rows)
+    dec a
+    ld (block_clear_rows), a
+    jr nz, .clear_row
 
-.edges:
     ld a, (block_x)
     sub 13
     ld b, a
@@ -497,6 +499,13 @@ room_offsets:
 block_insets:
     db 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7
     db 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0, $ff
+; Horizontal spans of the silhouette described by block_insets.
+block_clear_spans:
+    db 13, 1, 12, 3, 10, 7, 8, 11, 6, 15, 4, 19, 2, 23
+    DUP 11
+        db 0, 27
+    EDUP
+    db 2, 23, 4, 19, 6, 15, 8, 11, 10, 7, 12, 3, 13, 1
 room_depth:   db 0
 room_depth_y: db 0
 room_row:     db 0
@@ -504,6 +513,8 @@ room_column:  db 0
 room_tile:    db 0
 block_x:      db 0
 block_y:      db 0
+block_clear_y:    db 0
+block_clear_rows: db 0
 sprite_x:     db 0
 sprite_y:     db 0
 player_occluded:        db 0
