@@ -27,10 +27,12 @@ speaker, each interrupt plays a short tone burst, so the sound is not continuous
 See `music_instructions.txt` for editing the melody or replacing the music module.
 
 The room is defined in `Rooms\room01.map` as eight rows of eight values:
-`0` leaves a floor tile, `1` draws an opaque 10-pixel-high block, and `2` draws the
-30-pixel-high statue in `Sprites\gargoyle.asm`. The first value is the top tile; rows
-run down-left and columns run down-right. The bottom tile must be `0`. Rebuild after
-editing the map. Foreground objects cover the player where they overlap.
+`0` leaves a floor tile, `1` draws the 10-pixel-high block in `Sprites\blocks.asm`,
+and `2` draws the 30-pixel-high statue in `Sprites\gargoyle.asm`. The block sprite
+uses `0` for transparent, `X` for black and `#` for white. The first map value is
+the top tile; rows run down-left and columns run down-right. The bottom tile must
+be `0`. Rebuild after editing the map or sprites. Foreground objects cover the
+player where their opaque pixels overlap.
 
 ## Requirements
 

@@ -71,7 +71,19 @@ draw_room:
     jr nz, .depth
     ret
 
-; Draw the statue centered on the tile, with its base on the floor.
+; Draw each room sprite relative to its tile's top corner.
+draw_block:
+    ld a, (block_x)
+    sub 13
+    ld (sprite_x), a
+    ld a, (block_y)
+    sub 10
+    ld (sprite_y), a
+    ld hl, block_pixels
+    ld d, 25
+    ld a, 27
+    jr draw_room_sprite
+
 draw_gargoyle:
     ld a, (block_x)
     sub 10
@@ -81,12 +93,16 @@ draw_gargoyle:
     ld (sprite_y), a
     ld hl, gargoyle_pixels
     ld d, 30
+    ld a, 21
+draw_room_sprite:
+    ld (sprite_width), a
 .row:
     ld a, (sprite_x)
     ld b, a
     ld a, (sprite_y)
     ld c, a
-    ld e, 21
+    ld a, (sprite_width)
+    ld e, a
 .pixel:
     ld a, (hl)
     cp '#'
@@ -285,36 +301,36 @@ occlusion_test_bounds:
     jr c, .clear
     cp 27
     jr nc, .clear
-    ld c, a
+    ld (occlusion_sprite_x), a
+    ld a, (occlusion_object_y)
+    sub 10
+    ld b, a
+    ld a, (occlusion_y)
+    sub b
+    jr c, .clear
+    cp 25
+    jr nc, .clear
     ld e, a
     ld d, 0
-    ld hl, block_insets
+    ld l, a
+    ld h, 0
+    ; HL = row * 27.
+    add hl, hl
     add hl, de
-    ld e, (hl)
-    ld a, c
-    cp 14
-    jr c, .block_bounds
-    cp 26
-    jr nc, .block_bounds
-    ld d, 1
-.block_bounds:
-    ld a, (occlusion_object_y)
-    sub 3
-    sub e
-    sub d
-    ld b, a
-    ld a, (occlusion_y)
-    cp b
-    jr c, .clear
-    ld a, (occlusion_object_y)
-    add a, 7
-    add a, e
-    add a, d
-    ld b, a
-    ld a, (occlusion_y)
-    cp b
-    jr c, .covered
-    jr z, .covered
+    add hl, hl
+    add hl, de
+    add hl, hl
+    add hl, hl
+    or a
+    sbc hl, de
+    ld a, (occlusion_sprite_x)
+    ld e, a
+    add hl, de
+    ld de, block_pixels
+    add hl, de
+    ld a, (hl)
+    cp '0'
+    jr nz, .covered
     jr .clear
 
 .gargoyle:
@@ -360,152 +376,8 @@ occlusion_test_bounds:
     ld a, 1
     ret
 
-; Clear the block silhouette, then draw its top and visible sides.
-draw_block:
-    ld a, (block_y)
-    sub 10
-    ld (block_clear_y), a
-    ld hl, block_clear_spans
-    ld a, 25
-    ld (block_clear_rows), a
-.clear_row:
-    ld a, (block_x)
-    sub 13
-    add a, (hl)
-    ld b, a
-    inc hl
-    ld d, (hl)
-    inc hl
-    ld a, (block_clear_y)
-    ld c, a
-    call floor_clear_span
-    ld a, (block_clear_y)
-    inc a
-    ld (block_clear_y), a
-    ld a, (block_clear_rows)
-    dec a
-    ld (block_clear_rows), a
-    jr nz, .clear_row
-
-    ld a, (block_x)
-    sub 13
-    ld b, a
-    ld a, (block_y)
-    sub 3
-    ld c, a
-    ld d, $ff
-    call block_edge
-
-    ld a, (block_x)
-    ld b, a
-    ld a, (block_y)
-    sub 10
-    ld c, a
-    ld d, 1
-    call block_edge
-
-    ld a, (block_x)
-    sub 13
-    ld b, a
-    ld a, (block_y)
-    sub 3
-    ld c, a
-    ld d, 1
-    call block_edge
-
-    ld a, (block_x)
-    ld b, a
-    ld a, (block_y)
-    add a, 4
-    ld c, a
-    ld d, $ff
-    call block_edge
-
-    ld a, (block_x)
-    sub 13
-    ld b, a
-    ld a, (block_y)
-    add a, 7
-    ld c, a
-    ld d, 1
-    call block_edge
-
-    ld a, (block_x)
-    ld b, a
-    ld a, (block_y)
-    add a, 14
-    ld c, a
-    ld d, $ff
-    call block_edge
-
-    ld a, (block_x)
-    sub 13
-    ld b, a
-    ld a, (block_y)
-    sub 3
-    ld c, a
-    call block_vertical
-
-    ld a, (block_x)
-    add a, 13
-    ld b, a
-    ld a, (block_y)
-    sub 3
-    ld c, a
-    call block_vertical
-
-    ld a, (block_x)
-    ld b, a
-    ld a, (block_y)
-    add a, 4
-    ld c, a
-    jp block_vertical
-
-; B = x, C = y, D = y direction (+1 or -1).
-block_edge:
-    ld h, 14
-    ld e, 0
-.pixel:
-    call floor_plot_pixel
-    inc b
-    ld a, e
-    add a, 7
-    cp 13
-    jr c, .no_y_step
-    sub 13
-    ld e, a
-    ld a, c
-    add a, d
-    ld c, a
-    jr .next
-.no_y_step:
-    ld e, a
-.next:
-    dec h
-    jr nz, .pixel
-    ret
-
-block_vertical:
-    ld d, 11
-.pixel:
-    call floor_plot_pixel
-    inc c
-    dec d
-    jr nz, .pixel
-    ret
-
 room_offsets:
     db 0, 13, 26, 39, 52, 65, 78, 91
-block_insets:
-    db 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7
-    db 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0, $ff
-; Horizontal spans of the silhouette described by block_insets.
-block_clear_spans:
-    db 13, 1, 12, 3, 10, 7, 8, 11, 6, 15, 4, 19, 2, 23
-    DUP 11
-        db 0, 27
-    EDUP
-    db 2, 23, 4, 19, 6, 15, 8, 11, 10, 7, 12, 3, 13, 1
 room_depth:   db 0
 room_depth_y: db 0
 room_row:     db 0
@@ -513,10 +385,9 @@ room_column:  db 0
 room_tile:    db 0
 block_x:      db 0
 block_y:      db 0
-block_clear_y:    db 0
-block_clear_rows: db 0
 sprite_x:     db 0
 sprite_y:     db 0
+sprite_width: db 0
 player_occluded:        db 0
 occlusion_x:            db 0
 occlusion_y:            db 0

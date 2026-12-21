@@ -448,6 +448,7 @@ border_colour: db 0
 
     INCLUDE "graphics.asm"
     INCLUDE "drawing.asm"
+    INCLUDE "..\Sprites\blocks.asm"
     INCLUDE "..\Sprites\gargoyle.asm"
     INCLUDE "..\Sprites\player.asm"
 
