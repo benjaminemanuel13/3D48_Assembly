@@ -21,6 +21,11 @@ Press **Space** to jump (14 pixels high). Hold a direction with Space to jump on
 a block; the player can then walk along adjoining block tops and falls back to the
 floor when walking off the edge. Statues are always solid.
 
+An original looping melody plays through the Spectrum speaker while the game runs.
+It is driven by the 50 Hz interrupt, independently of player movement. On the 48K
+speaker, each interrupt plays a short tone burst, so the sound is not continuous.
+See `music_instructions.txt` for editing the melody or replacing the music module.
+
 The room is defined in `Rooms\room01.map` as eight rows of eight values:
 `0` leaves a floor tile, `1` draws an opaque 10-pixel-high block, and `2` draws the
 30-pixel-high statue in `Sprites\gargoyle.asm`. The first value is the top tile; rows

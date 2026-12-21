@@ -1,0 +1,5 @@
+Gates with switches.
+Running water (with Parana's?)
+Dark rooms - Dark Blue on Black
+	Torch - pick up torch (countdown for oil in lamp)
+	Attributes to show light (circular white on black)

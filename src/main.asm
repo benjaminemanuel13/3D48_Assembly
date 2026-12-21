@@ -21,7 +21,7 @@ start:
     call draw_room
     call show_room
     call show_player
-    im 1
+    call music_init
     ei
 
 loop:
@@ -460,6 +460,8 @@ room_data_end:
     DUP 64, tile_index
         ASSERT {b room01 + tile_index} <= 2, Room tiles must be 0, 1 or 2
     EDUP
+
+    INCLUDE "music.asm"
 
 code_end:
 

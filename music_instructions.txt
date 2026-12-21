@@ -1,0 +1,63 @@
+Music module instructions
+=========================
+
+The game includes src\music.asm and calls music_init once after drawing the
+initial room and player. The game then enables interrupts and starts its loop.
+The supplied module plays a looping melody on the 48K Spectrum's beeper.
+
+Editing the supplied melody
+--------------------------
+
+In src\music.asm, music_periods and music_durations are parallel byte tables:
+each period and the duration at the same position describe one note or rest.
+
+- A period of 0 is a rest. For other values (1 to 255), smaller values produce
+  higher pitches; these are delay-loop counts, not frequencies or MIDI notes.
+- Durations are in 50 Hz interrupts (1/50 second each), from 1 to 255.
+  For example, 12 lasts 0.24 seconds and 25 lasts 0.5 seconds.
+- Keep both tables the same length, between 1 and 255 entries. The assembler
+  checks the lengths and rejects zero durations.
+- The melody automatically loops after the last entry.
+
+Rebuild the game after editing. The beeper plays a short burst each frame, not
+a continuous tone. Its timing uses the interrupt rather than the player loop,
+but time spent playing the beeper can slow the rest of the game.
+
+Replacing the module
+--------------------
+
+Replace src\music.asm with an SjASMPlus-compatible source file and rebuild.
+No other source file should need to change if the replacement follows this
+interface:
+
+- Define the global label music_init. It is called once with interrupts
+  disabled and the stack set up; it takes no arguments and returns normally
+  with interrupts still disabled. It may change registers during initialization.
+- Install and initialize any music data and interrupt handler before returning.
+  The caller executes EI. The game uses HALT to wait for the Spectrum's 50 Hz
+  frame interrupt, so interrupts must remain functional even during silence.
+- The interrupt handler must preserve every register and flag it changes,
+  including alternate registers and index registers if it uses them. It must
+  restore the stack and re-enable interrupts before returning (for example,
+  with EI followed by RETI). Keep the handler shorter than one frame so
+  interrupts are not missed.
+- The replacement is included as part of the game binary, not assembled or
+  loaded separately. Avoid duplicate global labels, ORG directives or output
+  directives. Do not overwrite game code, display memory, the room buffer at
+  $c000-$daff, or the stack near $fffe. Reserve any additional RAM explicitly
+  and check for overlaps.
+- The target is a 48K Spectrum. Do not assume an AY sound chip is available.
+
+How the supplied module works
+-----------------------------
+
+music_init resets the melody, installs a JP trampoline at $bfbf, points the I
+register at a page-aligned 257-byte IM 2 vector table, and selects interrupt
+mode 2. Every byte of the table is $bf, so any interrupt bus value selects
+$bfbf. Assembly assertions protect the table and trampoline from overlap.
+
+On each 50 Hz interrupt, music_interrupt saves registers and calls
+update_music. That routine plays 16 half-cycles of the current non-rest note
+by toggling bit 4 of port $fe, preserving the game's border colour. It counts
+down the duration, then loads the next table entry or wraps to the beginning.
+Finally the interrupt handler restores registers and resumes the game.
