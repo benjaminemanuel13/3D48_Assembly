@@ -5,6 +5,8 @@ SCREEN_SIZE equ 6912
 ; Draw a centered isometric floor in the room buffer.
 ; Clears the buffer and clobbers AF, BC, DE and HL.
 draw_floor:
+    ld a, ROOM_BUFFER / 256
+    ld (bitmap_page), a
     xor a
     ld hl, ROOM_BUFFER
     ld de, ROOM_BUFFER + 1

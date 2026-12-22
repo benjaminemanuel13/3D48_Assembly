@@ -20,6 +20,10 @@ start:
     call draw_floor
     call draw_room
     call show_room
+    call support_height
+    ld (player_z), a
+    ld (next_z), a
+    call project_player
     call show_player
     call music_init
     ei
@@ -37,6 +41,13 @@ loop:
 BLOCK_HEIGHT equ 10
 LAND_TICKS   equ 2
 FALL_START   equ 7
+ENEMY_TILE_BASE equ $80
+E1 equ ENEMY_TILE_BASE + 1
+ROOM_TILE_COUNT equ 8 * 8
+ROOM_NORTH equ 0
+ROOM_SOUTH equ 1
+ROOM_EAST equ 2
+ROOM_WEST equ 3
 
 update_player:
     ld a, (player_row_quarter)
@@ -47,6 +58,7 @@ update_player:
     ld (next_z), a
     xor a
     ld (player_moved), a
+    ld (room_changed), a
     call read_keys
     ld (keys_down), a
 
@@ -61,7 +73,9 @@ update_player:
     and $0f
     call nz, try_horizontal
 .vertical:
-    call update_vertical
+    ld a, (room_changed)
+    or a
+    call z, update_vertical
     call choose_frame
 
     ld a, (player_moved)
@@ -78,7 +92,9 @@ update_player:
     cp b
     ret z
 .redraw:
-    call hide_player
+    ld a, (room_changed)
+    or a
+    call z, hide_player
     ld a, (next_row_quarter)
     ld (player_row_quarter), a
     ld a, (next_column_quarter)
@@ -88,6 +104,13 @@ update_player:
     ld a, (next_frame)
     ld (player_frame), a
     call project_player
+    ld a, (room_changed)
+    or a
+    jr z, .show_player
+    call draw_floor
+    call draw_room
+    call show_room
+.show_player:
     jp show_player
 
 ; A = keys. Move half a tile if the destination is free or low enough to climb.
@@ -103,7 +126,10 @@ try_horizontal:
     ld hl, next_column_quarter
     ld a, (hl)
     cp 28
-    ret z
+    jr nz, .move_right
+    ld a, ROOM_EAST
+    jp try_room_transition
+.move_right:
     add a, 2
     ld (hl), a
     jr .check
@@ -111,7 +137,10 @@ try_horizontal:
     ld hl, next_row_quarter
     ld a, (hl)
     or a
-    ret z
+    jr nz, .move_up
+    ld a, ROOM_NORTH
+    jp try_room_transition
+.move_up:
     sub 2
     ld (hl), a
     jr .check
@@ -119,7 +148,10 @@ try_horizontal:
     ld hl, next_row_quarter
     ld a, (hl)
     cp 28
-    ret z
+    jr nz, .move_down
+    ld a, ROOM_SOUTH
+    jp try_room_transition
+.move_down:
     add a, 2
     ld (hl), a
     jr .check
@@ -127,30 +159,112 @@ try_horizontal:
     ld hl, next_column_quarter
     ld a, (hl)
     or a
-    ret z
+    jr nz, .move_left
+    ld a, ROOM_WEST
+    jp try_room_transition
+.move_left:
     sub 2
     ld (hl), a
 .check:
     call destination_max_tile
-    cp 2
-    jr z, .blocked
-    cp 1
-    jr nz, .moved
+    cp ENEMY_TILE_BASE
+    jr nc, restore_player_destination
+    or a
+    jr z, .moved
     ld a, (player_z)
     cp BLOCK_HEIGHT
-    jr c, .blocked
+    jr c, restore_player_destination
 .moved:
     ld a, 1
     ld (player_moved), a
     ld a, 6
     ld (move_cooldown), a
     ret
-.blocked:
+restore_player_destination:
     ld a, (player_row_quarter)
     ld (next_row_quarter), a
     ld a, (player_column_quarter)
     ld (next_column_quarter), a
     ret
+
+; A = exit direction. Check the opposite edge before committing the new room.
+try_room_transition:
+    ld c, a
+    ld e, a
+    ld d, 0
+    ld a, (current_room_number)
+    dec a
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, de
+    ld de, map
+    add hl, de
+    ld a, (hl)
+    or a
+    ret z
+    ld (next_room_number), a
+    dec a
+    ld l, a
+    ld h, 0
+    DUP 6
+        add hl, hl
+    EDUP
+    ld de, room_data_start
+    add hl, de
+    ld de, (current_room)
+    push de
+    ld (current_room), hl
+    ld a, c
+    cp ROOM_SOUTH
+    jr z, .south
+    cp ROOM_EAST
+    jr z, .east
+    cp ROOM_WEST
+    jr z, .west
+    ld a, 28
+    ld (next_row_quarter), a
+    jr .check
+.south:
+    xor a
+    ld (next_row_quarter), a
+    jr .check
+.east:
+    xor a
+    ld (next_column_quarter), a
+    jr .check
+.west:
+    ld a, 28
+    ld (next_column_quarter), a
+.check:
+    call destination_max_tile
+    cp ENEMY_TILE_BASE
+    jr nc, .blocked
+    or a
+    ld a, 0
+    jr z, .height_ready
+    ld a, BLOCK_HEIGHT
+.height_ready:
+    ld (next_z), a
+    pop hl
+    ld a, (next_room_number)
+    ld (current_room_number), a
+    xor a
+    ld (player_airborne), a
+    ld (jump_index), a
+    ld (land_timer), a
+    ld (air_frame), a
+    ld a, 1
+    ld (room_changed), a
+    ld (player_moved), a
+    ld a, 6
+    ld (move_cooldown), a
+    ret
+.blocked:
+    pop hl
+    ld (current_room), hl
+    jp restore_player_destination
 
 ; Start jumps and falls, then apply one step of vertical motion to next_z.
 update_vertical:
@@ -224,9 +338,11 @@ update_vertical:
 ; Return the height of the highest surface under the destination point.
 support_height:
     call destination_max_tile
-    cp 1
+    or a
+    ret z
+    cp ENEMY_TILE_BASE
     ld a, 0
-    ret nz
+    ret nc
     ld a, BLOCK_HEIGHT
     ret
 
@@ -342,7 +458,7 @@ room_tile_at:
     add a, e
     ld e, a
     ld d, 0
-    ld hl, room01
+    ld hl, (current_room)
     add hl, de
     ld a, (hl)
     ret
@@ -422,16 +538,20 @@ read_keys:
     ld a, d
     ret
 
-player_row_quarter:    db 28
-player_column_quarter: db 28
-next_row_quarter:      db 28
-next_column_quarter:   db 28
-next_row:              db 7
-next_column:           db 7
-next_row_low:          db 7
-next_column_low:       db 7
+current_room:          dw room01
+current_room_number:   db 1
+next_room_number:      db 1
+room_changed:          db 0
+player_row_quarter:    db 0
+player_column_quarter: db 0
+next_row_quarter:      db 0
+next_column_quarter:   db 0
+next_row:              db 0
+next_column:           db 0
+next_row_low:          db 0
+next_column_low:       db 0
 player_x:      db 128
-player_y:      db 145
+player_y:      db 47
 player_frame:  db 0
 player_z:      db 0
 next_z:        db 0
@@ -452,14 +572,32 @@ border_colour: db 0
     INCLUDE "..\Sprites\gargoyle.asm"
     INCLUDE "..\Sprites\player.asm"
 
+enemy_table:
+    dw gargoyle_pixels
+enemy_table_end:
+enemy_count equ (enemy_table_end - enemy_table) / 2
+    ASSERT block_count > 0 && block_count < ENEMY_TILE_BASE, Block count must be between 1 and 127
+    ASSERT enemy_count > 0 && enemy_count < ENEMY_TILE_BASE, Enemy count must be between 1 and 127
+
 room_data_start:
-    INCLUDE "..\Rooms\room01.map"
+    INCLUDE "..\Rooms\rooms.map"
 room_data_end:
     ASSERT room01 = room_data_start, Room map must start with the room01 label
-    ASSERT room_data_end - room_data_start = 64, Room map must contain 64 tiles
-    ASSERT {b room01 + 63} = 0, The starting tile must be 0
-    DUP 64, tile_index
-        ASSERT {b room01 + tile_index} <= 2, Room tiles must be 0, 1 or 2
+room_count equ (room_data_end - room_data_start) / ROOM_TILE_COUNT
+    ASSERT room_count > 0, Room map must contain at least one room
+    ASSERT room_count <= 255, Room connections support at most 255 rooms
+    ASSERT (room_data_end - room_data_start) % ROOM_TILE_COUNT = 0, Room map must contain complete 64-tile rooms
+    DUP room_data_end - room_data_start, tile_index
+        ASSERT ({b room_data_start + tile_index} <= block_count) || (({b room_data_start + tile_index} > ENEMY_TILE_BASE) && ({b room_data_start + tile_index} <= ENEMY_TILE_BASE + enemy_count)), Room tile must be 0 or a valid block or enemy index
+    EDUP
+
+map_data_start:
+    INCLUDE "..\Rooms\map.map"
+map_data_end:
+    ASSERT map = map_data_start, Room connections must start with the map label
+    ASSERT map_data_end - map_data_start = room_count * 4, Each room must have North South East West connections
+    DUP map_data_end - map_data_start, connection_index
+        ASSERT {b map_data_start + connection_index} <= room_count, Connection must be 0 or an existing room number
     EDUP
 
     INCLUDE "music.asm"

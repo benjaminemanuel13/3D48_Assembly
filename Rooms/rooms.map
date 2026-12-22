@@ -1,0 +1,23 @@
+room01:
+    db 1,1,1,0,0,0,0,1
+    db 0,0,0,0,0,0,0,1
+    db 0,0,0,0,0,0,0,1
+    db 0,2,0,0,0,0,0,0
+    db 0,2,0,0,0,0,0,0
+    db 0,2,0,0,0,0,0,2
+    db 0,0,0,0,0,0,0,2
+    db 1,1,1,1,1,1,1,2
+room01_end:
+    ASSERT room01_end - room01 = ROOM_TILE_COUNT, Room 1 must contain 64 tiles
+
+room02:
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+room02_end:
+    ASSERT room02_end - room02 = ROOM_TILE_COUNT, Room 2 must contain 64 tiles

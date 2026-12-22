@@ -26,7 +26,7 @@ draw_room:
     add a, e
     ld e, a
     ld d, 0
-    ld hl, room01
+    ld hl, (current_room)
     add hl, de
     ld a, (hl)
     or a
@@ -49,12 +49,12 @@ draw_room:
     ld a, (room_depth_y)
     ld (block_y), a
     ld a, (room_tile)
-    cp 2
-    jr z, .gargoyle
+    cp ENEMY_TILE_BASE
+    jr nc, .enemy
     call draw_block
     jr .next_row
-.gargoyle:
-    call draw_gargoyle
+.enemy:
+    call draw_enemy
 .next_row:
     ld a, (room_row)
     inc a
@@ -79,19 +79,21 @@ draw_block:
     ld a, (block_y)
     sub 10
     ld (sprite_y), a
-    ld hl, block_pixels
+    ld a, (room_tile)
+    call block_sprite_address
     ld d, 25
     ld a, 27
     jr draw_room_sprite
 
-draw_gargoyle:
+draw_enemy:
     ld a, (block_x)
     sub 10
     ld (sprite_x), a
     ld a, (block_y)
     sub 18
     ld (sprite_y), a
-    ld hl, gargoyle_pixels
+    ld a, (room_tile)
+    call enemy_sprite_address
     ld d, 30
     ld a, 21
 draw_room_sprite:
@@ -127,6 +129,25 @@ draw_room_sprite:
     jr nz, .row
     ret
 
+; A = one-based block index or encoded enemy tile; return its pixels in HL.
+block_sprite_address:
+    ld hl, block_table
+    jr room_sprite_address
+enemy_sprite_address:
+    sub ENEMY_TILE_BASE
+    ld hl, enemy_table
+room_sprite_address:
+    dec a
+    add a, a
+    ld e, a
+    ld d, 0
+    add hl, de
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ex de, hl
+    ret
+
 ; Cache foreground objects whose bounds can overlap the player sprite.
 prepare_player_occluders:
     push bc
@@ -139,7 +160,7 @@ prepare_player_occluders:
     ld a, (player_column_quarter)
     add a, b
     ld (occlusion_player_depth), a
-    ld hl, room01
+    ld hl, (current_room)
     ld d, 0
 .row:
     ld e, 0
@@ -149,8 +170,8 @@ prepare_player_occluders:
     jp z, .next_tile
     ld (occlusion_tile), a
     ; Blocks are below the player's feet once it is on or above their height.
-    cp 1
-    jr nz, .depth_test
+    cp ENEMY_TILE_BASE
+    jr nc, .depth_test
     ld a, (player_z)
     cp BLOCK_HEIGHT
     jp nc, .next_tile
@@ -290,8 +311,8 @@ player_pixel_occluded:
 ; Test the saved pixel against this object's opaque area.
 occlusion_test_bounds:
     ld a, (occlusion_tile)
-    cp 2
-    jr z, .gargoyle
+    cp ENEMY_TILE_BASE
+    jr nc, .enemy
 
     ld a, (occlusion_object_x)
     sub 13
@@ -326,14 +347,17 @@ occlusion_test_bounds:
     ld a, (occlusion_sprite_x)
     ld e, a
     add hl, de
-    ld de, block_pixels
+    push hl
+    ld a, (occlusion_tile)
+    call block_sprite_address
+    pop de
     add hl, de
     ld a, (hl)
     cp '0'
     jr nz, .covered
     jr .clear
 
-.gargoyle:
+.enemy:
     ld a, (occlusion_object_x)
     sub 10
     ld b, a
@@ -364,7 +388,10 @@ occlusion_test_bounds:
     ld a, (occlusion_sprite_x)
     ld e, a
     add hl, de
-    ld de, gargoyle_pixels
+    push hl
+    ld a, (occlusion_tile)
+    call enemy_sprite_address
+    pop de
     add hl, de
     ld a, (hl)
     cp '.'
