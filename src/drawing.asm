@@ -1,4 +1,4 @@
-; Draw nonzero room tiles from the back of the floor to the front.
+; Draw both layers of each tile from the back of the floor to the front.
 draw_room:
     xor a
     ld (room_depth), a
@@ -18,6 +18,12 @@ draw_room:
     cp 8
     jr nc, .next_row
     ld (room_column), a
+    xor a
+    ld (room_layer), a
+.layer:
+    ld a, (room_row)
+    ld c, a
+    ld a, (room_column)
     ld e, a
     ld a, c
     add a, a
@@ -28,9 +34,15 @@ draw_room:
     ld d, 0
     ld hl, (current_room)
     add hl, de
+    ld a, (room_layer)
+    or a
+    jr z, .tile_ready
+    ld de, ROOM_TILE_COUNT
+    add hl, de
+.tile_ready:
     ld a, (hl)
     or a
-    jr z, .next_row
+    jr z, .next_layer
     ld (room_tile), a
 
     ld a, (room_column)
@@ -47,20 +59,33 @@ draw_room:
     add a, 128
     ld (block_x), a
     ld a, (room_depth_y)
+    ld b, a
+    ld a, (room_layer)
+    or a
+    ld a, b
+    jr z, .y_ready
+    sub BLOCK_HEIGHT
+.y_ready:
     ld (block_y), a
     ld a, (room_tile)
     cp ENEMY_TILE_BASE
     jr nc, .enemy
     call draw_block
-    jr .next_row
+    jr .next_layer
 .enemy:
     call draw_enemy
+.next_layer:
+    ld a, (room_layer)
+    inc a
+    ld (room_layer), a
+    cp ROOM_LAYER_COUNT
+    jr nz, .layer
 .next_row:
     ld a, (room_row)
     inc a
     ld (room_row), a
     cp 8
-    jr nz, .row
+    jp nz, .row
     ld a, (room_depth_y)
     add a, 7
     ld (room_depth_y), a
@@ -68,7 +93,7 @@ draw_room:
     inc a
     ld (room_depth), a
     cp 15
-    jr nz, .depth
+    jp nz, .depth
     ret
 
 ; Draw each room sprite relative to its tile's top corner.
@@ -161,6 +186,9 @@ prepare_player_occluders:
     add a, b
     ld (occlusion_player_depth), a
     ld hl, (current_room)
+    xor a
+    ld (occlusion_layer_height), a
+.layer:
     ld d, 0
 .row:
     ld e, 0
@@ -172,8 +200,11 @@ prepare_player_occluders:
     ; Blocks are below the player's feet once it is on or above their height.
     cp ENEMY_TILE_BASE
     jr nc, .depth_test
+    ld a, (occlusion_layer_height)
+    add a, BLOCK_HEIGHT
+    ld b, a
     ld a, (player_z)
-    cp BLOCK_HEIGHT
+    cp b
     jp nc, .next_tile
 .depth_test:
     ld a, d
@@ -202,6 +233,11 @@ prepare_player_occluders:
     add a, a
     sub b
     add a, 40
+    ld b, a
+    ld a, (occlusion_layer_height)
+    ld c, a
+    ld a, b
+    sub c
     ld (occlusion_object_y), a
     ld b, a
     ld a, (player_y)
@@ -264,6 +300,13 @@ prepare_player_occluders:
     ld a, d
     cp 8
     jp nz, .row
+    ld a, (occlusion_layer_height)
+    or a
+    jr nz, .layers_done
+    ld a, BLOCK_HEIGHT
+    ld (occlusion_layer_height), a
+    jp .layer
+.layers_done:
     ld hl, (occlusion_tail)
     ld (hl), $ff
     pop hl
@@ -409,6 +452,7 @@ room_depth:   db 0
 room_depth_y: db 0
 room_row:     db 0
 room_column:  db 0
+room_layer:   db 0
 room_tile:    db 0
 block_x:      db 0
 block_y:      db 0
@@ -419,10 +463,11 @@ player_occluded:        db 0
 occlusion_x:            db 0
 occlusion_y:            db 0
 occlusion_player_depth: db 0
+occlusion_layer_height: db 0
 occlusion_tile:         db 0
 occlusion_object_x:     db 0
 occlusion_object_y:     db 0
 occlusion_column_x:     db 0
 occlusion_sprite_x:     db 0
 occlusion_tail:         dw 0
-player_occluders:       ds 64 * 3 + 1
+player_occluders:       ds ROOM_SIZE * 3 + 1

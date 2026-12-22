@@ -107,6 +107,9 @@ show_player:
     ld b, a
     ld e, 16
 .pixel:
+    ld a, c
+    cp 192
+    jr nc, .next
     ld a, (hl)
     cp '.'
     jr z, .next
@@ -167,6 +170,9 @@ hide_player:
     ld b, a
     ld e, 16
 .pixel:
+    ld a, c
+    cp 192
+    jr nc, .next
     ld a, (hl)
     cp '.'
     jr z, .next

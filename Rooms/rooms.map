@@ -7,8 +7,17 @@ room01:
     db 0,2,0,0,0,0,0,2
     db 0,0,0,0,0,0,0,2
     db 1,1,1,1,1,1,1,2
+
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
+    db 1,0,0,0,0,0,0,0
 room01_end:
-    ASSERT room01_end - room01 = ROOM_TILE_COUNT, Room 1 must contain 64 tiles
+    ASSERT room01_end - room01 = ROOM_SIZE, Room 1 must contain two 64-tile layers
 
 room02:
     db 0,0,0,0,0,0,0,0
@@ -19,5 +28,14 @@ room02:
     db 0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0
+
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
+    db 0,0,0,0,0,0,0,0
 room02_end:
-    ASSERT room02_end - room02 = ROOM_TILE_COUNT, Room 2 must contain 64 tiles
+    ASSERT room02_end - room02 = ROOM_SIZE, Room 2 must contain two 64-tile layers

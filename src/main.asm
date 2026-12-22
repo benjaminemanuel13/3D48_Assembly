@@ -44,6 +44,10 @@ FALL_START   equ 7
 ENEMY_TILE_BASE equ $80
 E1 equ ENEMY_TILE_BASE + 1
 ROOM_TILE_COUNT equ 8 * 8
+ROOM_LAYER_COUNT equ 2
+ROOM_SIZE equ ROOM_TILE_COUNT * ROOM_LAYER_COUNT
+ROOM_SIZE_SHIFT equ 7
+    ASSERT ROOM_SIZE = 1 << ROOM_SIZE_SHIFT, Room size must match its address shift
 ROOM_NORTH equ 0
 ROOM_SOUTH equ 1
 ROOM_EAST equ 2
@@ -166,13 +170,12 @@ try_horizontal:
     sub 2
     ld (hl), a
 .check:
-    call destination_max_tile
+    call destination_max_height
     cp ENEMY_TILE_BASE
     jr nc, restore_player_destination
-    or a
-    jr z, .moved
+    ld b, a
     ld a, (player_z)
-    cp BLOCK_HEIGHT
+    cp b
     jr c, restore_player_destination
 .moved:
     ld a, 1
@@ -208,7 +211,7 @@ try_room_transition:
     dec a
     ld l, a
     ld h, 0
-    DUP 6
+    DUP ROOM_SIZE_SHIFT
         add hl, hl
     EDUP
     ld de, room_data_start
@@ -238,14 +241,9 @@ try_room_transition:
     ld a, 28
     ld (next_column_quarter), a
 .check:
-    call destination_max_tile
+    call destination_max_height
     cp ENEMY_TILE_BASE
     jr nc, .blocked
-    or a
-    ld a, 0
-    jr z, .height_ready
-    ld a, BLOCK_HEIGHT
-.height_ready:
     ld (next_z), a
     pop hl
     ld a, (next_room_number)
@@ -337,13 +335,10 @@ update_vertical:
 
 ; Return the height of the highest surface under the destination point.
 support_height:
-    call destination_max_tile
-    or a
-    ret z
+    call destination_max_height
     cp ENEMY_TILE_BASE
-    ld a, 0
-    ret nc
-    ld a, BLOCK_HEIGHT
+    ret c
+    xor a
     ret
 
 choose_frame:
@@ -385,10 +380,10 @@ jump_frames_end:
 JUMP_PEAK equ 4 + 4 + 3 + 2 + 1
     ASSERT jump_frames_end - jump_frames = jump_deltas_end - jump_deltas, Jump tables must match
     ASSERT {b jump_deltas + FALL_START} = $ff, FALL_START must index the first falling step
-    ASSERT 47 - BLOCK_HEIGHT - JUMP_PEAK - 22 >= 0, Jump would draw the player above the screen
+    ASSERT 47 - ROOM_LAYER_COUNT * BLOCK_HEIGHT - JUMP_PEAK >= 0, Player anchor would move above the screen
 
-; Return the highest room value touched by the destination point.
-destination_max_tile:
+; Return the highest block surface touched, or ENEMY_TILE_BASE for an enemy.
+destination_max_height:
     ld a, (next_row_quarter)
     add a, 2
     srl a
@@ -444,9 +439,29 @@ destination_max_tile:
     ret
 .max_tile:
     call room_tile_at
+    or a
+    jr z, .upper
+    cp ENEMY_TILE_BASE
+    jr nc, .enemy
+    ld a, BLOCK_HEIGHT
+    cp c
+    jr c, .upper
+    ld c, a
+.upper:
+    ld de, ROOM_TILE_COUNT
+    add hl, de
+    ld a, (hl)
+    or a
+    ret z
+    cp ENEMY_TILE_BASE
+    jr nc, .enemy
+    ld a, ROOM_LAYER_COUNT * BLOCK_HEIGHT
     cp c
     ret c
     ld c, a
+    ret
+.enemy:
+    ld c, ENEMY_TILE_BASE
     ret
 
 ; D = row, E = column; return the room value in A.
@@ -583,10 +598,10 @@ room_data_start:
     INCLUDE "..\Rooms\rooms.map"
 room_data_end:
     ASSERT room01 = room_data_start, Room map must start with the room01 label
-room_count equ (room_data_end - room_data_start) / ROOM_TILE_COUNT
+room_count equ (room_data_end - room_data_start) / ROOM_SIZE
     ASSERT room_count > 0, Room map must contain at least one room
     ASSERT room_count <= 255, Room connections support at most 255 rooms
-    ASSERT (room_data_end - room_data_start) % ROOM_TILE_COUNT = 0, Room map must contain complete 64-tile rooms
+    ASSERT (room_data_end - room_data_start) % ROOM_SIZE = 0, Room map must contain complete two-layer rooms
     DUP room_data_end - room_data_start, tile_index
         ASSERT ({b room_data_start + tile_index} <= block_count) || (({b room_data_start + tile_index} > ENEMY_TILE_BASE) && ({b room_data_start + tile_index} <= ENEMY_TILE_BASE + enemy_count)), Room tile must be 0 or a valid block or enemy index
     EDUP

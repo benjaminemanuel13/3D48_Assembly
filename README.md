@@ -17,19 +17,19 @@ first map value), on the floor or on top of its block. Hold
 the isometric grid in half-tile steps. The player in `Sprites\player.asm` has four
 walking frames, cycling once every two tiles moved, plus crouch, rising, and
 falling frames for jumps. The player's center cannot cross an unconnected edge, enter a tile
-containing a statue, or enter a block tile while on the ground.
+containing a statue, or enter a block tile below its top.
 
 Press **Space** to jump (14 pixels high). Hold a direction with Space to jump onto
-a block; the player can then walk along adjoining block tops and falls back to the
-floor when walking off the edge. Statues are always solid.
+a block; the player can then walk along adjoining block tops, jump onto a second
+layer, and fall back down when walking off an edge. Statues are always solid.
 
 An original looping melody plays through the Spectrum speaker while the game runs.
 It is driven by the 50 Hz interrupt, independently of player movement. On the 48K
 speaker, each interrupt plays a short tone burst, so the sound is not continuous.
 See `music_instructions.txt` for editing the melody or replacing the music module.
 
-Rooms are defined consecutively in `Rooms\rooms.map`, each as eight rows of eight
-values under its own label (`room01`, `room02`, etc.). Each room ends with a
+Rooms are defined consecutively in `Rooms\rooms.map`, each as two layers of eight
+rows of eight values under its own label (`room01`, `room02`, etc.). Each room ends with a
 size assertion; keep this pattern when adding rooms. `room_count` is calculated
 automatically, and tile values are checked in every room.
 
@@ -60,6 +60,10 @@ uses `0` for transparent, `X` for black and `#` for white. The first map value i
 the top tile; rows run down-left and columns run down-right. Rebuild after
 editing the map or sprites. Foreground objects cover the
 player where their opaque pixels overlap.
+The second layer is one block height above the first, even where the first layer
+is empty. Blocks in that layer have walkable tops two block heights above the
+floor; either layer can contain solid enemies.
+An upper-layer block also prevents entry from below when the lower tile is empty.
 
 Enemy tiles are encoded as `$80 + index`. `E1` is defined in `src\main.asm` and
 selects the first entry of `enemy_table` there. To add `E2`, define
