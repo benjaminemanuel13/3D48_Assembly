@@ -29,7 +29,7 @@ start:
     ei
 
 loop:
-    halt
+    ;halt
     call update_player
     ;ld a, (border_colour)
     ;inc a
@@ -42,7 +42,11 @@ BLOCK_HEIGHT equ 10
 LAND_TICKS   equ 2
 FALL_START   equ 7
 ENEMY_TILE_BASE equ $80
-E1 equ ENEMY_TILE_BASE + 1
+E1 equ ENEMY_TILE_BASE
+ENEMY_WIDTH equ 27
+ENEMY_HEIGHT equ 3 * BLOCK_HEIGHT
+ENEMY_X_OFFSET equ ENEMY_WIDTH / 2
+ENEMY_TOP_OFFSET equ ENEMY_HEIGHT - 12
 ROOM_TILE_COUNT equ 8 * 8
 ROOM_LAYER_COUNT equ 2
 ROOM_SIZE equ ROOM_TILE_COUNT * ROOM_LAYER_COUNT
@@ -584,15 +588,11 @@ border_colour: db 0
     INCLUDE "graphics.asm"
     INCLUDE "drawing.asm"
     INCLUDE "..\Sprites\blocks.asm"
-    INCLUDE "..\Sprites\gargoyle.asm"
+    INCLUDE "..\Sprites\enemies.asm"
     INCLUDE "..\Sprites\player.asm"
 
-enemy_table:
-    dw gargoyle_pixels
-enemy_table_end:
-enemy_count equ (enemy_table_end - enemy_table) / 2
     ASSERT block_count > 0 && block_count < ENEMY_TILE_BASE, Block count must be between 1 and 127
-    ASSERT enemy_count > 0 && enemy_count < ENEMY_TILE_BASE, Enemy count must be between 1 and 127
+    ASSERT enemy_count > 0 && enemy_count <= 256 - ENEMY_TILE_BASE, Enemy count must fit in the tile range
 
 room_data_start:
     INCLUDE "..\Rooms\rooms.map"
@@ -603,7 +603,7 @@ room_count equ (room_data_end - room_data_start) / ROOM_SIZE
     ASSERT room_count <= 255, Room connections support at most 255 rooms
     ASSERT (room_data_end - room_data_start) % ROOM_SIZE = 0, Room map must contain complete two-layer rooms
     DUP room_data_end - room_data_start, tile_index
-        ASSERT ({b room_data_start + tile_index} <= block_count) || (({b room_data_start + tile_index} > ENEMY_TILE_BASE) && ({b room_data_start + tile_index} <= ENEMY_TILE_BASE + enemy_count)), Room tile must be 0 or a valid block or enemy index
+        ASSERT ({b room_data_start + tile_index} <= block_count) || (({b room_data_start + tile_index} > ENEMY_TILE_BASE - 1) && ({b room_data_start + tile_index} < ENEMY_TILE_BASE + enemy_count)), Room tile must be 0 or a valid block or enemy index
     EDUP
 
 map_data_start:

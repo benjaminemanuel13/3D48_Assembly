@@ -53,8 +53,8 @@ music continues. Invalid connection counts or destination numbers fail assembly.
 Within each room:
 `0` leaves a floor tile. Numbers `1` through `block_count` select entries in
 `block_table` in `Sprites\blocks.asm`, starting at 1. All blocks are 27 x 25 pixel
-sprites with a 10-pixel-high walkable top. `E1` selects the gargoyle, not `2`;
-numeric `2` now selects the second block. The block sprite
+sprites with a 10-pixel-high walkable top. `E1` selects the blob creature (tile
+value 128), not `2`; numeric `2` selects the second block. The block sprite
 uses `0` for transparent, `X` for black and `#` for white. The first map value is
 the top tile; rows run down-left and columns run down-right. Rebuild after
 editing the map or sprites. Foreground objects cover the
@@ -64,12 +64,14 @@ is empty. Blocks in that layer have walkable tops two block heights above the
 floor; either layer can contain solid enemies.
 An upper-layer block also prevents entry from below when the lower tile is empty.
 
-Enemy tiles are encoded as `$80 + index`. `E1` is defined in `src\main.asm` and
-selects the first entry of `enemy_table` there. To add `E2`, define
-`E2 equ ENEMY_TILE_BASE + 2` and append its pixel address to `enemy_table`.
-Enemy sprites use the gargoyle's 21 x 30 dimensions, `.` transparency and floor
-anchor; enemies remain solid at every player height. Block and enemy indices
-must each fit in 1 through 127. Invalid map indices fail assembly.
+Enemy tiles are encoded as `128 + zero-based table index`, so `E1` is 128 and
+the next enemy would be 129. Enemy sprites are listed in `enemy_table` in
+`Sprites\enemies.asm`; each is 27 x 30 pixels (three 10-pixel block heights),
+using `.` for transparent, `X` for black and `#` for white. Add another sprite
+and append its address to the table to extend the enemy set; define
+`E2 equ ENEMY_TILE_BASE + 1` for the second entry and use `E2` in the room map.
+Enemies remain solid at every player height. Blocks use values 1 through 127,
+while enemy values can use 128 through 255. Invalid map indices fail assembly.
 
 ## Requirements
 

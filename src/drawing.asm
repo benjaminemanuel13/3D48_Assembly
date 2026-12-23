@@ -112,15 +112,15 @@ draw_block:
 
 draw_enemy:
     ld a, (block_x)
-    sub 10
+    sub ENEMY_X_OFFSET
     ld (sprite_x), a
     ld a, (block_y)
-    sub 18
+    sub ENEMY_TOP_OFFSET
     ld (sprite_y), a
     ld a, (room_tile)
     call enemy_sprite_address
-    ld d, 30
-    ld a, 21
+    ld d, ENEMY_HEIGHT
+    ld a, ENEMY_WIDTH
 draw_room_sprite:
     ld (sprite_width), a
 .row:
@@ -154,12 +154,13 @@ draw_room_sprite:
     jr nz, .row
     ret
 
-; A = one-based block index or encoded enemy tile; return its pixels in HL.
+; A = one-based block index or 128-based enemy tile; return its pixels in HL.
 block_sprite_address:
     ld hl, block_table
     jr room_sprite_address
 enemy_sprite_address:
     sub ENEMY_TILE_BASE
+    inc a
     ld hl, enemy_table
 room_sprite_address:
     dec a
@@ -362,9 +363,9 @@ occlusion_test_bounds:
     ld b, a
     ld a, (occlusion_x)
     sub b
-    jr c, .clear
+    jp c, .clear
     cp 27
-    jr nc, .clear
+    jp nc, .clear
     ld (occlusion_sprite_x), a
     ld a, (occlusion_object_y)
     sub 10
@@ -402,29 +403,32 @@ occlusion_test_bounds:
 
 .enemy:
     ld a, (occlusion_object_x)
-    sub 10
+    sub ENEMY_X_OFFSET
     ld b, a
     ld a, (occlusion_x)
     sub b
     jr c, .clear
-    cp 21
+    cp ENEMY_WIDTH
     jr nc, .clear
     ld (occlusion_sprite_x), a
     ld a, (occlusion_object_y)
-    sub 18
+    sub ENEMY_TOP_OFFSET
     ld b, a
     ld a, (occlusion_y)
     sub b
     jr c, .clear
-    cp 30
+    cp ENEMY_HEIGHT
     jr nc, .clear
     ld e, a
     ld d, 0
     ld l, a
     ld h, 0
-    add hl, hl
+    ; HL = row * 27.
     add hl, hl
     add hl, de
+    ld d, h
+    ld e, l
+    add hl, hl
     add hl, hl
     add hl, hl
     add hl, de
