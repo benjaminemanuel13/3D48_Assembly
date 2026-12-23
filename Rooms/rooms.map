@@ -1,41 +1,122 @@
+; For each room: block planes in block_table order, then enemy planes in
+; enemy_table order. Each object has eight lower-layer rows, then eight upper.
+; Bit 7 is the first column and bit 0 is the last column.
 room01:
-    db 1,1,1,0,0,0,0,1
-    db 0,0,0,0,0,0,0,1
-    db 0,0,0,0,0,0,0,1
-    db 0,2,0,0,E1,0,0,0
-    db 0,2,0,0,0,0,0,0
-    db 0,2,0,0,0,0,0,2
-    db 0,0,0,0,0,0,0,2
-    db 1,1,1,1,1,1,1,2
+    ; Block 1
+    db %11100001
+    db %00000001
+    db %00000001
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %11111110
 
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
-    db 1,0,0,0,0,0,0,0
+    db %10000000
+    db %10000000
+    db %10000000
+    db %10000000
+    db %10000000
+    db %10000000
+    db %10000000
+    db %10000000
+
+    ; Block 2
+    db %00000000
+    db %00000000
+    db %00000000
+    db %01000000
+    db %01000000
+    db %01000001
+    db %00000001
+    db %00000001
+
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+
+    ; Enemy 1
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00001000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
 room01_end:
-    ASSERT room01_end - room01 = ROOM_SIZE, Room 1 must contain two 64-tile layers
+    ASSERT room01_end - room01 = ROOM_PACKED_SIZE, Room 1 must contain two planes per object
 
 room02:
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
+    ; Block 1
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
 
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
-    db 0,0,0,0,0,0,0,0
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+
+    ; Block 2
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+
+    ; Enemy 1
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
+    db %00000000
 room02_end:
-    ASSERT room02_end - room02 = ROOM_SIZE, Room 2 must contain two 64-tile layers
+    ASSERT room02_end - room02 = ROOM_PACKED_SIZE, Room 2 must contain two planes per object

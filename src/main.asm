@@ -1,4 +1,4 @@
-    DEVICE ZXSPECTRUM128
+    DEVICE ZXSPECTRUM48
     SLDOPT COMMENT WPMEM, LOGPOINT, ASSERTION
 
     ORG $5ccb
@@ -17,6 +17,9 @@ basic_line_end:
 start:
     di
     ld sp, $fffe
+    ld hl, room01
+    ld de, room_buffer_a
+    call unpack_room
     call draw_floor
     call draw_room
     call show_room
@@ -42,7 +45,6 @@ BLOCK_HEIGHT equ 10
 LAND_TICKS   equ 2
 FALL_START   equ 7
 ENEMY_TILE_BASE equ $80
-E1 equ ENEMY_TILE_BASE
 ENEMY_WIDTH equ 27
 ENEMY_HEIGHT equ 3 * BLOCK_HEIGHT
 ENEMY_X_OFFSET equ ENEMY_WIDTH / 2
@@ -50,8 +52,8 @@ ENEMY_TOP_OFFSET equ ENEMY_HEIGHT - 12
 ROOM_TILE_COUNT equ 8 * 8
 ROOM_LAYER_COUNT equ 2
 ROOM_SIZE equ ROOM_TILE_COUNT * ROOM_LAYER_COUNT
-ROOM_SIZE_SHIFT equ 7
-    ASSERT ROOM_SIZE = 1 << ROOM_SIZE_SHIFT, Room size must match its address shift
+ROOM_PLANE_SIZE equ 8 * ROOM_LAYER_COUNT
+ROOM_PACKED_SIZE equ ROOM_PLANE_SIZE * (block_count + enemy_count)
 ROOM_NORTH equ 0
 ROOM_SOUTH equ 1
 ROOM_EAST equ 2
@@ -213,16 +215,31 @@ try_room_transition:
     ret z
     ld (next_room_number), a
     dec a
-    ld l, a
-    ld h, 0
-    DUP ROOM_SIZE_SHIFT
-        add hl, hl
-    EDUP
-    ld de, room_data_start
+    ld b, a
+    ld hl, room_data_start
+    ld de, ROOM_PACKED_SIZE
+    inc b
+.find_room:
+    dec b
+    jr z, .room_found
     add hl, de
+    jr .find_room
+.room_found:
     ld de, (current_room)
     push de
-    ld (current_room), hl
+    push hl
+    ld hl, room_buffer_a
+    or a
+    sbc hl, de
+    ld de, room_buffer_a
+    jr nz, .buffer_ready
+    ld de, room_buffer_b
+.buffer_ready:
+    ld (current_room), de
+    pop hl
+    push bc
+    call unpack_room
+    pop bc
     ld a, c
     cp ROOM_SOUTH
     jr z, .south
@@ -267,6 +284,55 @@ try_room_transition:
     pop hl
     ld (current_room), hl
     jp restore_player_destination
+
+; HL = packed room, DE = destination buffer. Bit 7 is the first column.
+unpack_room:
+    push hl
+    ld (unpack_destination), de
+    xor a
+    ld (de), a
+    ld h, d
+    ld l, e
+    inc de
+    ld bc, ROOM_SIZE - 1
+    ldir
+    pop hl
+    ld a, 1
+    ld (unpack_tile), a
+    ld a, block_count + enemy_count
+    ld (unpack_remaining), a
+.object:
+    ld de, (unpack_destination)
+    ld b, ROOM_PLANE_SIZE
+.row:
+    ld a, (hl)
+    inc hl
+    push bc
+    ld b, 8
+.bit:
+    rlca
+    jr nc, .empty
+    push af
+    ld a, (unpack_tile)
+    ld (de), a
+    pop af
+.empty:
+    inc de
+    djnz .bit
+    pop bc
+    djnz .row
+    ld a, (unpack_tile)
+    inc a
+    cp block_count + 1
+    jr nz, .next_tile
+    ld a, ENEMY_TILE_BASE
+.next_tile:
+    ld (unpack_tile), a
+    ld a, (unpack_remaining)
+    dec a
+    ld (unpack_remaining), a
+    jr nz, .object
+    ret
 
 ; Start jumps and falls, then apply one step of vertical motion to next_z.
 update_vertical:
@@ -557,10 +623,15 @@ read_keys:
     ld a, d
     ret
 
-current_room:          dw room01
+current_room:          dw room_buffer_a
 current_room_number:   db 1
 next_room_number:      db 1
 room_changed:          db 0
+unpack_destination:    dw 0
+unpack_tile:           db 0
+unpack_remaining:      db 0
+room_buffer_a:         ds ROOM_SIZE
+room_buffer_b:         ds ROOM_SIZE
 player_row_quarter:    db 0
 player_column_quarter: db 0
 next_row_quarter:      db 0
@@ -598,12 +669,18 @@ room_data_start:
     INCLUDE "..\Rooms\rooms.map"
 room_data_end:
     ASSERT room01 = room_data_start, Room map must start with the room01 label
-room_count equ (room_data_end - room_data_start) / ROOM_SIZE
+room_count equ (room_data_end - room_data_start) / ROOM_PACKED_SIZE
     ASSERT room_count > 0, Room map must contain at least one room
     ASSERT room_count <= 255, Room connections support at most 255 rooms
-    ASSERT (room_data_end - room_data_start) % ROOM_SIZE = 0, Room map must contain complete two-layer rooms
-    DUP room_data_end - room_data_start, tile_index
-        ASSERT ({b room_data_start + tile_index} <= block_count) || (({b room_data_start + tile_index} > ENEMY_TILE_BASE - 1) && ({b room_data_start + tile_index} < ENEMY_TILE_BASE + enemy_count)), Room tile must be 0 or a valid block or enemy index
+    ASSERT (room_data_end - room_data_start) % ROOM_PACKED_SIZE = 0, Room map must contain complete bit planes
+    DUP room_count, room_index
+        DUP ROOM_PLANE_SIZE, plane_row
+            DUP block_count + enemy_count, object_index
+                DUP object_index, earlier_object
+                    ASSERT ({b room_data_start + room_index * ROOM_PACKED_SIZE + object_index * ROOM_PLANE_SIZE + plane_row} & {b room_data_start + room_index * ROOM_PACKED_SIZE + earlier_object * ROOM_PLANE_SIZE + plane_row}) = 0, Room objects must not overlap in the same layer
+                EDUP
+            EDUP
+        EDUP
     EDUP
 
 map_data_start:

@@ -1,7 +1,7 @@
-# ZX Spectrum 128K assembly game
+# ZX Spectrum 48K assembly game
 
-This project uses SjASMPlus to build a Spectrum 128K `.tap` tape and DeZog to debug
-it in CSpect's ZX Spectrum 128 mode. The game draws an isometric floor with an 8 x 8
+This project uses SjASMPlus to build a Spectrum 48K `.tap` tape and DeZog to debug
+it in CSpect. The game draws an isometric floor with an 8 x 8
 tile grid and cycles the border colours using standard Z80 instructions. The
 `draw_floor` routine is in `src\graphics.asm`; it clears the room buffer and sets
 white ink on black paper.
@@ -24,17 +24,22 @@ layer, and fall back down when walking off an edge. Statues are always solid.
 
 An original looping melody plays through the Spectrum speaker while the game runs.
 It is driven by the 50 Hz interrupt, independently of player movement. The music
-module uses the beeper; it does not currently use the 128K model's AY sound chip.
+module uses the 48K beeper and does not require an AY sound chip.
 See `music_instructions.txt` for editing the melody or replacing the music module.
 
-Rooms are defined consecutively in `Rooms\rooms.map`, each as two layers of eight
-rows of eight values under its own label (`room01`, `room02`, etc.). Each room ends with a
-size assertion; keep this pattern when adding rooms. `room_count` is calculated
-automatically, and tile values are checked in every room.
+Rooms are defined consecutively in `Rooms\rooms.map` under their own labels
+(`room01`, `room02`, etc.). For each block in `block_table` order, followed by
+each enemy in `enemy_table` order, provide two layers of eight bytes: the lower
+layer first, then the upper layer. Each byte represents one row of eight tiles;
+bit 7 is the first column and bit 0 is the last. Set a bit to place that object
+on the tile. Use zero bytes for an unused layer. Objects cannot share a tile in
+the same layer; assembly checks this for every room.
 
-The `current_room` pointer starts at `room01` and is shared by rendering,
-collision, starting height and player occlusion. `current_room_number` is its
-one-based room number.
+Each room ends with a size assertion; keep this pattern when adding rooms.
+Adding a block or enemy also requires adding its two layers to every room.
+`room_count` is calculated automatically. The game unpacks the current room
+into a buffer shared by rendering, collision, starting height and player
+occlusion. `current_room_number` is its one-based room number.
 
 `Rooms\map.map` defines one row per room, in the same order as `rooms.map`.
 Each row contains North, South, East and West destination room numbers.
@@ -50,12 +55,9 @@ Arrival resets jumping and places the player on the destination floor or block;
 an enemy at the arrival point blocks the transition. The new room redraws while
 music continues. Invalid connection counts or destination numbers fail assembly.
 
-Within each room:
-`0` leaves a floor tile. Numbers `1` through `block_count` select entries in
-`block_table` in `Sprites\blocks.asm`, starting at 1. All blocks are 27 x 25 pixel
-sprites with a 10-pixel-high walkable top. `E1` selects the blob creature (tile
-value 128), not `2`; numeric `2` selects the second block. The block sprite
-uses `0` for transparent, `X` for black and `#` for white. The first map value is
+Blocks are defined in `block_table` in `Sprites\blocks.asm`. All blocks are
+27 x 25 pixel sprites with a 10-pixel-high walkable top. The block sprite
+uses `0` for transparent, `X` for black and `#` for white. The first map bit is
 the top tile; rows run down-left and columns run down-right. Rebuild after
 editing the map or sprites. Foreground objects cover the
 player where their opaque pixels overlap.
@@ -64,14 +66,12 @@ is empty. Blocks in that layer have walkable tops two block heights above the
 floor; either layer can contain solid enemies.
 An upper-layer block also prevents entry from below when the lower tile is empty.
 
-Enemy tiles are encoded as `128 + zero-based table index`, so `E1` is 128 and
-the next enemy would be 129. Enemy sprites are listed in `enemy_table` in
+Enemy sprites are listed in `enemy_table` in
 `Sprites\enemies.asm`; each is 27 x 30 pixels (three 10-pixel block heights),
 using `.` for transparent, `X` for black and `#` for white. Add another sprite
-and append its address to the table to extend the enemy set; define
-`E2 equ ENEMY_TILE_BASE + 1` for the second entry and use `E2` in the room map.
-Enemies remain solid at every player height. Blocks use values 1 through 127,
-while enemy values can use 128 through 255. Invalid map indices fail assembly.
+and append its address to the table to extend the enemy set, then add its two
+bit planes to each room. Enemies remain solid at every player height. The game
+internally uses values 1 through 127 for blocks and 128 through 255 for enemies.
 
 ## Requirements
 
@@ -88,7 +88,7 @@ Close CSpect after debugging before starting another session: its debugger uses 
 
 Use **Ctrl+Shift+B** to build without launching CSpect. The generated `main.tap`,
 `main.bin`, and `main.sld` files are placed in the project root. Load `main.tap` in a
-Spectrum 128K emulator using `LOAD ""` and start tape playback. The BASIC loader
+Spectrum 48K emulator using `LOAD ""` and start tape playback. The BASIC loader
 automatically loads and runs the machine code.
 
 After a successful VS Code build, `main.tap` is also copied to
