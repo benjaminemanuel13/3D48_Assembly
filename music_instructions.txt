@@ -3,7 +3,8 @@ Music module instructions
 
 The game includes src\music.asm and calls music_init once after drawing the
 initial room and player. The game then enables interrupts and starts its loop.
-The supplied module plays a looping melody on the 48K Spectrum's beeper.
+The supplied module plays a looping melody on the Spectrum 128K's beeper.
+Although the 128K model has an AY sound chip, this module does not use it.
 
 Editing the supplied melody
 --------------------------
@@ -46,7 +47,8 @@ interface:
   directives. Do not overwrite game code, display memory, the room buffer at
   $c000-$daff, or the stack near $fffe. Reserve any additional RAM explicitly
   and check for overlaps.
-- The target is a 48K Spectrum. Do not assume an AY sound chip is available.
+- The target is a Spectrum 128K. Use the AY sound chip only if intentionally
+  replacing or extending this beeper module.
 
 How the supplied module works
 -----------------------------

@@ -85,17 +85,15 @@ update_music:
     ret
 
 music_periods:
-    db 210, 167, 140, 105, 111, 140, 125, 140
-    db 167, 0, 187, 157, 125, 94, 105, 125
-    db 140, 167, 0, 167, 140, 105, 140, 125
-    db 140, 157, 187, 210, 140, 105, 0
+    db 95, 101, 95, 101, 0, 95, 130, 108
+    db 122, 146, 0, 198, 146, 130, 198, 130
+    db 122
 music_periods_end:
 
 music_durations:
-    db 12, 12, 12, 24, 12, 12, 12, 12
-    db 24, 6, 12, 12, 12, 24, 12, 12
-    db 12, 24, 6, 12, 12, 12, 12, 12
-    db 12, 12, 12, 24, 12, 24, 12
+    db 11, 12, 11, 12, 1, 17, 12, 15
+    db 15, 39, 1, 15, 14, 39, 14, 15
+    db 29
 music_durations_end:
 
     ASSERT music_durations_end - music_durations = music_periods_end - music_periods, Melody tables must match

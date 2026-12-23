@@ -13,7 +13,7 @@ if (Test-DebugPort) {
 }
 
 $process = Start-Process -FilePath $cspect -WorkingDirectory (Split-Path $cspect) `
-    -ArgumentList '-w3', '-zxnext', '-exit', '-brk', '-debug', '-analytics' -PassThru
+    -ArgumentList '-w3', '-zx128', '-exit', '-brk', '-debug', '-analytics' -PassThru
 
 $deadline = (Get-Date).AddSeconds(30)
 while ((Get-Date) -lt $deadline) {

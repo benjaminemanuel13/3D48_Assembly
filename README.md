@@ -1,11 +1,10 @@
-# ZX Spectrum 48K assembly skeleton
+# ZX Spectrum 128K assembly game
 
-This project uses SjASMPlus to build a 48K `.tap` tape and DeZog to debug it in
-CSpect. The sample draws an isometric floor with an 8 x 8 tile grid and cycles the
-border colours using standard Z80 instructions. The `draw_floor` routine is in
-`src\graphics.asm`; it clears the room buffer and sets white ink on black paper. CSpect
-emulates a Spectrum Next, so use a 48K Spectrum emulator to verify machine-specific
-behaviour and timing.
+This project uses SjASMPlus to build a Spectrum 128K `.tap` tape and DeZog to debug
+it in CSpect's ZX Spectrum 128 mode. The game draws an isometric floor with an 8 x 8
+tile grid and cycles the border colours using standard Z80 instructions. The
+`draw_floor` routine is in `src\graphics.asm`; it clears the room buffer and sets
+white ink on black paper.
 
 The floor and room are drawn into a screen-sized buffer at `$c000` on entry, then
 copied to the display before the player is drawn. Subsequent player drawing uses
@@ -24,8 +23,8 @@ a block; the player can then walk along adjoining block tops, jump onto a second
 layer, and fall back down when walking off an edge. Statues are always solid.
 
 An original looping melody plays through the Spectrum speaker while the game runs.
-It is driven by the 50 Hz interrupt, independently of player movement. On the 48K
-speaker, each interrupt plays a short tone burst, so the sound is not continuous.
+It is driven by the 50 Hz interrupt, independently of player movement. The music
+module uses the beeper; it does not currently use the 128K model's AY sound chip.
 See `music_instructions.txt` for editing the melody or replacing the music module.
 
 Rooms are defined consecutively in `Rooms\rooms.map`, each as two layers of eight
@@ -87,7 +86,7 @@ Close CSpect after debugging before starting another session: its debugger uses 
 
 Use **Ctrl+Shift+B** to build without launching CSpect. The generated `main.tap`,
 `main.bin`, and `main.sld` files are placed in the project root. Load `main.tap` in a
-48K Spectrum emulator using `LOAD ""` and start tape playback. The BASIC loader
+Spectrum 128K emulator using `LOAD ""` and start tape playback. The BASIC loader
 automatically loads and runs the machine code.
 
 After a successful VS Code build, `main.tap` is also copied to
