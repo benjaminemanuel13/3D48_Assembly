@@ -1,7 +1,11 @@
-; For each room: block planes in block_table order.
+room_data_start:
+; Each room starts with its one-based block indexes followed by 0.
+; Block planes follow in the same order as the indexes.
 ; Each block has eight lower-layer rows, then eight upper.
 ; Bit 7 is the first column and bit 0 is the last column.
 room01:
+    db 1, 2, 0
+
     ; Block 1
     db %11100001
     db %00000001
@@ -40,47 +44,11 @@ room01:
     db %00000000
     db %00000000
 
-room01_end:
-    ASSERT room01_end - room01 = ROOM_PACKED_SIZE, Room 1 must contain two planes per block
-
 room02:
-    ; Block 1
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
+    db 0
+room_data_end:
 
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-
-    ; Block 2
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-
-room02_end:
-    ASSERT room02_end - room02 = ROOM_PACKED_SIZE, Room 2 must contain two planes per block
+; List room labels here in room-number order, followed by room_data_end.
+room_table:
+    dw room01, room02, room_data_end
+room_table_end:

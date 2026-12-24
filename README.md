@@ -28,16 +28,17 @@ module uses the 48K beeper and does not require an AY sound chip.
 See `music_instructions.txt` for editing the melody or replacing the music module.
 
 Rooms are defined consecutively in `Rooms\rooms.map` under their own labels
-(`room01`, `room02`, etc.). For each block in `block_table` order, provide two
-layers of eight bytes: the lower
-layer first, then the upper layer. Each byte represents one row of eight tiles;
-bit 7 is the first column and bit 0 is the last. Set a bit to place that object
-on the tile. Use zero bytes for an unused layer. Objects cannot share a tile in
-the same layer; assembly checks this for every room.
+(`room01`, `room02`, etc.). List their labels in room-number order in
+`room_table`, followed by `room_data_end`. Each room begins with a comma-separated
+list of the one-based `block_table` indexes used in that room, terminated by
+`0` (an empty room contains just `db 0`). For each listed block, in list order,
+provide two layers of eight bytes: the lower layer first, then the upper layer.
+Each byte represents one row of eight tiles; bit 7 is the first column and bit 0
+is the last. Set a bit to place that object on the tile. Use zero bytes for an
+unused layer. Objects cannot share a tile in the same layer; assembly checks
+this for every room.
 
-Each room ends with a size assertion; keep this pattern when adding rooms.
-Adding a block also requires adding its two layers to every room.
-`room_count` is calculated automatically. The game unpacks the current room
+`room_count` is calculated from `room_table`. The game unpacks the current room
 into a buffer shared by rendering, collision, starting height and player
 occlusion. `current_room_number` is its one-based room number.
 

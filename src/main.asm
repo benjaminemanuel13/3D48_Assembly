@@ -54,7 +54,6 @@ ROOM_TILE_COUNT equ 8 * 8
 ROOM_LAYER_COUNT equ 2
 ROOM_SIZE equ ROOM_TILE_COUNT * ROOM_LAYER_COUNT
 ROOM_PLANE_SIZE equ 8 * ROOM_LAYER_COUNT
-ROOM_PACKED_SIZE equ ROOM_PLANE_SIZE * block_count
 ROOM_NORTH equ 0
 ROOM_SOUTH equ 1
 ROOM_EAST equ 2
@@ -216,16 +215,15 @@ try_room_transition:
     ret z
     ld (next_room_number), a
     dec a
-    ld b, a
-    ld hl, room_data_start
-    ld de, ROOM_PACKED_SIZE
-    inc b
-.find_room:
-    dec b
-    jr z, .room_found
+    ld l, a
+    ld h, 0
+    add hl, hl
+    ld de, room_table
     add hl, de
-    jr .find_room
-.room_found:
+    ld a, (hl)
+    inc hl
+    ld h, (hl)
+    ld l, a
     ld de, (current_room)
     push de
     push hl
@@ -301,11 +299,20 @@ unpack_room:
     ld bc, ROOM_SIZE - 1
     ldir
     pop hl
-    ld a, 1
-    ld (unpack_tile), a
-    ld a, block_count
-    ld (unpack_remaining), a
+    ld (unpack_block_list), hl
+.find_planes:
+    ld a, (hl)
+    inc hl
+    or a
+    jr nz, .find_planes
 .object:
+    ld de, (unpack_block_list)
+    ld a, (de)
+    inc de
+    ld (unpack_block_list), de
+    or a
+    jp z, place_room_enemies
+    ld (unpack_tile), a
     ld de, (unpack_destination)
     ld b, ROOM_PLANE_SIZE
 .row:
@@ -325,14 +332,7 @@ unpack_room:
     djnz .bit
     pop bc
     djnz .row
-    ld a, (unpack_tile)
-    inc a
-    ld (unpack_tile), a
-    ld a, (unpack_remaining)
-    dec a
-    ld (unpack_remaining), a
-    jr nz, .object
-    jp place_room_enemies
+    jr .object
 
 place_room_enemies:
     ld hl, enemy_data_start
@@ -664,7 +664,7 @@ room_changed:          db 0
 unpack_destination:    dw 0
 unpack_room_number:    db 0
 unpack_tile:           db 0
-unpack_remaining:      db 0
+unpack_block_list:     dw 0
 room_buffer_a:         ds ROOM_SIZE
 room_buffer_b:         ds ROOM_SIZE
 player_row_quarter:    db 0
@@ -700,22 +700,37 @@ border_colour: db 0
     ASSERT block_count > 0 && block_count < ENEMY_TILE_BASE, Block count must be between 1 and 127
     ASSERT enemy_count > 0 && enemy_count <= 256 - ENEMY_TILE_BASE, Enemy count must fit in the tile range
 
-room_data_start:
     INCLUDE "..\Rooms\rooms.map"
-room_data_end:
     ASSERT room01 = room_data_start, Room map must start with the room01 label
-room_count equ (room_data_end - room_data_start) / ROOM_PACKED_SIZE
+room_count equ (room_table_end - room_table) / 2 - 1
     ASSERT room_count > 0, Room map must contain at least one room
     ASSERT room_count <= 255, Room connections support at most 255 rooms
-    ASSERT (room_data_end - room_data_start) % ROOM_PACKED_SIZE = 0, Room map must contain complete bit planes
+    ASSERT (room_table_end - room_table) % 2 = 0, Room table must contain addresses
+    ASSERT {room_table} = room_data_start && {room_table + room_count * 2} = room_data_end, Room table must span room data
     DUP room_count, room_index
+        DEFINE room_record {room_table + room_index * 2}
+        DEFINE room_next {room_table + (room_index + 1) * 2}
+        DEFINE room_blocks ((room_next - room_record - 1) / (ROOM_PLANE_SIZE + 1))
+        ASSERT room_next > room_record, Room table must list consecutive rooms
+        ASSERT (room_next - room_record - 1) % (ROOM_PLANE_SIZE + 1) = 0, Room must contain a block list and two planes per block
+        ASSERT room_blocks <= block_count, Room has too many block types
+        ASSERT {b room_record + room_blocks} = 0, Room block list must end with zero
+        DUP block_count, object_index
+            ASSERT object_index >= room_blocks || ({b room_record + object_index} > 0 && {b room_record + object_index} <= block_count), Room block index must exist
+            DUP object_index, earlier_object
+                ASSERT object_index >= room_blocks || {b room_record + object_index} != {b room_record + earlier_object}, Room block indexes must be unique
+            EDUP
+        EDUP
         DUP ROOM_PLANE_SIZE, plane_row
             DUP block_count, object_index
                 DUP object_index, earlier_object
-                    ASSERT ({b room_data_start + room_index * ROOM_PACKED_SIZE + object_index * ROOM_PLANE_SIZE + plane_row} & {b room_data_start + room_index * ROOM_PACKED_SIZE + earlier_object * ROOM_PLANE_SIZE + plane_row}) = 0, Room objects must not overlap in the same layer
+                    ASSERT object_index >= room_blocks || ({b room_record + room_blocks + 1 + object_index * ROOM_PLANE_SIZE + plane_row} & {b room_record + room_blocks + 1 + earlier_object * ROOM_PLANE_SIZE + plane_row}) = 0, Room objects must not overlap in the same layer
                 EDUP
             EDUP
         EDUP
+        UNDEFINE room_blocks
+        UNDEFINE room_next
+        UNDEFINE room_record
     EDUP
 
 enemy_data_start:
@@ -728,9 +743,13 @@ enemy_data_end:
         ASSERT {b enemy_record} > 0 && {b enemy_record} <= room_count, Enemy room must exist
         ASSERT {b enemy_record + 1} > 0 && {b enemy_record + 1} <= enemy_count, Enemy number must exist
         ASSERT {b enemy_record + 2} < 8 && {b enemy_record + 3} < 8, Enemy coordinates must be between 0 and 7
+        DEFINE enemy_start {room_table + ({b enemy_record} - 1) * 2}
+        DEFINE enemy_room_blocks (({room_table + {b enemy_record} * 2} - enemy_start - 1) / (ROOM_PLANE_SIZE + 1))
         DUP block_count, block_index
-            ASSERT ({b room_data_start + ({b enemy_record} - 1) * ROOM_PACKED_SIZE + block_index * ROOM_PLANE_SIZE + {b enemy_record + 3}} & ($80 >> {b enemy_record + 2})) = 0, Enemy must not overlap a lower-layer block
+            ASSERT block_index >= enemy_room_blocks || ({b enemy_start + enemy_room_blocks + 1 + block_index * ROOM_PLANE_SIZE + {b enemy_record + 3}} & ($80 >> {b enemy_record + 2})) = 0, Enemy must not overlap a lower-layer block
         EDUP
+        UNDEFINE enemy_room_blocks
+        UNDEFINE enemy_start
         DUP enemy_index, earlier_enemy
             ASSERT ({b enemy_record} != {b enemy_data_start + earlier_enemy * 4}) || ({b enemy_record + 2} != {b enemy_data_start + earlier_enemy * 4 + 2}) || ({b enemy_record + 3} != {b enemy_data_start + earlier_enemy * 4 + 3}), Enemies must not overlap
         EDUP
