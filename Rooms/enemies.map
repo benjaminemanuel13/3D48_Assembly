@@ -1,2 +1,2 @@
-; Room number (one-based), X column and Y row (zero-based).
-    db 1, 4, 3
+; Room number and enemy number (one-based), X column and Y row (zero-based).
+    db 1, 1, 4, 3

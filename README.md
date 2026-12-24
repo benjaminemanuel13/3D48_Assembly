@@ -41,11 +41,11 @@ Adding a block also requires adding its two layers to every room.
 into a buffer shared by rendering, collision, starting height and player
 occlusion. `current_room_number` is its one-based room number.
 
-`Rooms\enemies.map` contains one `db RoomNo, X, Y` line per enemy. Room numbers
-are one-based; X is the column and Y the row, both zero-based from 0 to 7.
-Each entry places the first sprite in `enemy_table` on the lower layer. Entries
-may appear in any room order. An enemy cannot share its tile with another enemy
-or a lower-layer block; invalid records fail assembly.
+`Rooms\enemies.map` contains one `db RoomNo, EnemyNo, X, Y` line per enemy.
+Room and enemy numbers are one-based; X is the column and Y the row, both
+zero-based from 0 to 7. The enemy number selects a sprite from `enemy_table`.
+Entries may appear in any room order. An enemy cannot share its tile with
+another enemy or a lower-layer block; invalid records fail assembly.
 
 `Rooms\map.map` defines one row per room, in the same order as `rooms.map`.
 Each row contains North, South, East and West destination room numbers.
@@ -74,8 +74,7 @@ An upper-layer block also prevents entry from below when the lower tile is empty
 
 Enemy sprites are listed in `enemy_table` in
 `Sprites\enemies.asm`; each is 27 x 30 pixels (three 10-pixel block heights),
-using `.` for transparent, `X` for black and `#` for white. The room enemy list
-currently selects the first sprite in the table for every enemy. Enemies remain
+using `.` for transparent, `X` for black and `#` for white. Enemies remain
 solid at every player height. The game
 internally uses values 1 through 127 for blocks and 128 through 255 for enemies.
 

@@ -342,6 +342,8 @@ place_room_enemies:
     ret z
     ld c, a
     inc hl
+    ld b, (hl)
+    inc hl
     ld e, (hl)
     inc hl
     ld d, (hl)
@@ -359,7 +361,10 @@ place_room_enemies:
     ld d, 0
     ld hl, (unpack_destination)
     add hl, de
-    ld (hl), ENEMY_TILE_BASE
+    ld a, b
+    dec a
+    add a, ENEMY_TILE_BASE
+    ld (hl), a
     pop hl
     jr .next
 
@@ -717,16 +722,17 @@ enemy_data_start:
     INCLUDE "..\Rooms\enemies.map"
 enemy_data_end:
     db 0
-    ASSERT (enemy_data_end - enemy_data_start) % 3 = 0, Enemy records must contain room X and Y
-    DUP (enemy_data_end - enemy_data_start) / 3, enemy_index
-        DEFINE enemy_record enemy_data_start + enemy_index * 3
+    ASSERT (enemy_data_end - enemy_data_start) % 4 = 0, Enemy records must contain room, enemy number, X and Y
+    DUP (enemy_data_end - enemy_data_start) / 4, enemy_index
+        DEFINE enemy_record enemy_data_start + enemy_index * 4
         ASSERT {b enemy_record} > 0 && {b enemy_record} <= room_count, Enemy room must exist
-        ASSERT {b enemy_record + 1} < 8 && {b enemy_record + 2} < 8, Enemy coordinates must be between 0 and 7
+        ASSERT {b enemy_record + 1} > 0 && {b enemy_record + 1} <= enemy_count, Enemy number must exist
+        ASSERT {b enemy_record + 2} < 8 && {b enemy_record + 3} < 8, Enemy coordinates must be between 0 and 7
         DUP block_count, block_index
-            ASSERT ({b room_data_start + ({b enemy_record} - 1) * ROOM_PACKED_SIZE + block_index * ROOM_PLANE_SIZE + {b enemy_record + 2}} & ($80 >> {b enemy_record + 1})) = 0, Enemy must not overlap a lower-layer block
+            ASSERT ({b room_data_start + ({b enemy_record} - 1) * ROOM_PACKED_SIZE + block_index * ROOM_PLANE_SIZE + {b enemy_record + 3}} & ($80 >> {b enemy_record + 2})) = 0, Enemy must not overlap a lower-layer block
         EDUP
         DUP enemy_index, earlier_enemy
-            ASSERT ({b enemy_record} != {b enemy_data_start + earlier_enemy * 3}) || ({b enemy_record + 1} != {b enemy_data_start + earlier_enemy * 3 + 1}) || ({b enemy_record + 2} != {b enemy_data_start + earlier_enemy * 3 + 2}), Enemies must not overlap
+            ASSERT ({b enemy_record} != {b enemy_data_start + earlier_enemy * 4}) || ({b enemy_record + 2} != {b enemy_data_start + earlier_enemy * 4 + 2}) || ({b enemy_record + 3} != {b enemy_data_start + earlier_enemy * 4 + 3}), Enemies must not overlap
         EDUP
         UNDEFINE enemy_record
     EDUP
