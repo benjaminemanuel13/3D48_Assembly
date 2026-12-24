@@ -1,124 +1,23 @@
-20DA.R SUB_20DA:
-20DA.R 01 2B 21     ld bc,212Bh.R
-20DD.R DD 21 EC EB  ld ix,0EBECh
+2259.R CD 6C 22     call SUB_226C
 
-20E1.R .LOOP:
+225C.R 3E 07        ld a,07h
+225E.R BA           cp d
+225F.R 9F           sbc a,a
+2260.R CD 6C 22     call SUB_226C
 
-; Note: The address 05D6h is in a different bank.
-20E1.R CD D6 05     call 05D6h
+2263.R 07           rlca
+2264.R 07           rlca
+2265.R E6 50        and 50h
+2267.R 47           ld b,a
+2268.R 3E 08        ld a,08h
+226A.R BA           cp d
+226B.R 9F           sbc a,a
 
-20E4.R DD E5        push ix
-20E6.R E3           ex (sp),hl
-20E7.R ED 5B 83 5B  ld de,(5B83h)
-20EB.R B7           or a
-20EC.R ED 52        sbc hl,de
-20EE.R E1           pop hl
-20EF.R 28 20        jr z,.L2
-
-20F1.R 54           ld d,h
-20F2.R 5D           ld e,l
-20F3.R E5           push hl
-20F4.R C5           push bc
-
-; Note: The address 1C8Ah is in a different bank.
-20F5.R CD 8A 1C     call 1C8Ah
-
-20F8.R C1           pop bc
-20F9.R E1           pop hl
-20FA.R 30 0E        jr nc,.L1
-
-20FC.R 50           ld d,b
-20FD.R 59           ld e,c
-20FE.R E5           push hl
-20FF.R C5           push bc
-
-; Note: The address 1C8Ah is in a different bank.
-2100.R CD 8A 1C     call 1C8Ah
-
-2103.R C1           pop bc
-2104.R E1           pop hl
-2105.R 38 03        jr c,.L1
-
-2107.R DD E5        push ix
-2109.R C1           pop bc
-
-210A.R .L1:
-210A.R 11 EC FF     ld de,0FFECh
-210D.R DD 19        add ix,de
-210F.R 18 D0        jr .LOOP
-
-2111.R .L2:
-2111.R E5           push hl
-2112.R 21 2B 21     ld hl,212Bh.R
-2115.R B7           or a
-2116.R ED 42        sbc hl,bc
-2118.R E1           pop hl
-2119.R C8           ret z
-
-211A.R 60           ld h,b
-211B.R 69           ld l,c
-211C.R CD 35 21     call SUB_2135
-
-211F.R 18 B9        jr SUB_20DA
-
-2135.R SUB_2135:
-2135.R E5           push hl
-2136.R C5           push bc
-2137.R E1           pop hl
-2138.R 11 67 5B     ld de,5B67h
-213B.R 01 0A 00     ld bc,000Ah
-213E.R ED B0        ldir
-2140.R 3E 05        ld a,05h
-
-; Note: The address 1C64h is in a different bank.
-2142.R CD 64 1C     call 1C64h
-
-2145.R 2A 81 5B     ld hl,(5B81h)
-2148.R ED 73 81 5B  ld (5B81h),sp
-214C.R F9           ld sp,hl
-214D.R 21 67 5B     ld hl,5B67h
-2150.R 06 0A        ld b,0Ah
-
-2152.R .LOOP:
-2152.R 7E           ld a,(hl)
-2153.R E5           push hl
-2154.R C5           push bc
-
-; Note: The address 0028h is in a different bank.
-2155.R EF           rst 0028h
-
-2156.R 10 00        djnz .L1
-
-2158.R .L1:
-2158.R C1           pop bc
-2159.R E1           pop hl
-215A.R 23           inc hl
-215B.R 10 F5        djnz .LOOP
-
-215D.R 3E 0D        ld a,0Dh
-
-; Note: The address 0028h is in a different bank.
-215F.R EF           rst 0028h
-
-2160.R 10 00        djnz .L2
-
-2162.R .L2:
-
-; Note: The address 0028h is in a different bank.
-2162.R EF           rst 0028h
-
-2163.R 4D           ld c,l
-2164.R 0D           dec c
-2165.R 2A 81 5B     ld hl,(5B81h)
-2168.R ED 73 81 5B  ld (5B81h),sp
-216C.R F9           ld sp,hl
-216D.R 3E 04        ld a,04h
-
-; Note: The address 1C64h is in a different bank.
-216F.R CD 64 1C     call 1C64h
-
-2172.R E1           pop hl
-2173.R C9           ret
-
-5B81.10 00 00        DEFB 00 00 ; ASCII: ??
-5B83.10 00 00 00...  DEFB 00 00 00 00 00 00 00 00 ; ASCII: ????????
+226C.R SUB_226C:
+226C.R AE           xor (hl)
+226D.R A0           and b
+226E.R AE           xor (hl)
+226F.R 77           ld (hl),a
+2270.R 23           inc hl
+2271.R 78           ld a,b
+2272.R C9           ret

@@ -19,6 +19,7 @@ start:
     ld sp, $fffe
     ld hl, room01
     ld de, room_buffer_a
+    ld a, (current_room_number)
     call unpack_room
     call draw_floor
     call draw_room
@@ -53,7 +54,7 @@ ROOM_TILE_COUNT equ 8 * 8
 ROOM_LAYER_COUNT equ 2
 ROOM_SIZE equ ROOM_TILE_COUNT * ROOM_LAYER_COUNT
 ROOM_PLANE_SIZE equ 8 * ROOM_LAYER_COUNT
-ROOM_PACKED_SIZE equ ROOM_PLANE_SIZE * (block_count + enemy_count)
+ROOM_PACKED_SIZE equ ROOM_PLANE_SIZE * block_count
 ROOM_NORTH equ 0
 ROOM_SOUTH equ 1
 ROOM_EAST equ 2
@@ -238,6 +239,7 @@ try_room_transition:
     ld (current_room), de
     pop hl
     push bc
+    ld a, (next_room_number)
     call unpack_room
     pop bc
     ld a, c
@@ -285,8 +287,10 @@ try_room_transition:
     ld (current_room), hl
     jp restore_player_destination
 
-; HL = packed room, DE = destination buffer. Bit 7 is the first column.
+; HL = packed room, DE = destination buffer, A = room number.
+; Bit 7 is the first column.
 unpack_room:
+    ld (unpack_room_number), a
     push hl
     ld (unpack_destination), de
     xor a
@@ -299,7 +303,7 @@ unpack_room:
     pop hl
     ld a, 1
     ld (unpack_tile), a
-    ld a, block_count + enemy_count
+    ld a, block_count
     ld (unpack_remaining), a
 .object:
     ld de, (unpack_destination)
@@ -323,16 +327,41 @@ unpack_room:
     djnz .row
     ld a, (unpack_tile)
     inc a
-    cp block_count + 1
-    jr nz, .next_tile
-    ld a, ENEMY_TILE_BASE
-.next_tile:
     ld (unpack_tile), a
     ld a, (unpack_remaining)
     dec a
     ld (unpack_remaining), a
     jr nz, .object
-    ret
+    jp place_room_enemies
+
+place_room_enemies:
+    ld hl, enemy_data_start
+.next:
+    ld a, (hl)
+    or a
+    ret z
+    ld c, a
+    inc hl
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    inc hl
+    ld a, (unpack_room_number)
+    cp c
+    jr nz, .next
+    push hl
+    ld a, d
+    add a, a
+    add a, a
+    add a, a
+    add a, e
+    ld e, a
+    ld d, 0
+    ld hl, (unpack_destination)
+    add hl, de
+    ld (hl), ENEMY_TILE_BASE
+    pop hl
+    jr .next
 
 ; Start jumps and falls, then apply one step of vertical motion to next_z.
 update_vertical:
@@ -628,6 +657,7 @@ current_room_number:   db 1
 next_room_number:      db 1
 room_changed:          db 0
 unpack_destination:    dw 0
+unpack_room_number:    db 0
 unpack_tile:           db 0
 unpack_remaining:      db 0
 room_buffer_a:         ds ROOM_SIZE
@@ -675,12 +705,30 @@ room_count equ (room_data_end - room_data_start) / ROOM_PACKED_SIZE
     ASSERT (room_data_end - room_data_start) % ROOM_PACKED_SIZE = 0, Room map must contain complete bit planes
     DUP room_count, room_index
         DUP ROOM_PLANE_SIZE, plane_row
-            DUP block_count + enemy_count, object_index
+            DUP block_count, object_index
                 DUP object_index, earlier_object
                     ASSERT ({b room_data_start + room_index * ROOM_PACKED_SIZE + object_index * ROOM_PLANE_SIZE + plane_row} & {b room_data_start + room_index * ROOM_PACKED_SIZE + earlier_object * ROOM_PLANE_SIZE + plane_row}) = 0, Room objects must not overlap in the same layer
                 EDUP
             EDUP
         EDUP
+    EDUP
+
+enemy_data_start:
+    INCLUDE "..\Rooms\enemies.map"
+enemy_data_end:
+    db 0
+    ASSERT (enemy_data_end - enemy_data_start) % 3 = 0, Enemy records must contain room X and Y
+    DUP (enemy_data_end - enemy_data_start) / 3, enemy_index
+        DEFINE enemy_record enemy_data_start + enemy_index * 3
+        ASSERT {b enemy_record} > 0 && {b enemy_record} <= room_count, Enemy room must exist
+        ASSERT {b enemy_record + 1} < 8 && {b enemy_record + 2} < 8, Enemy coordinates must be between 0 and 7
+        DUP block_count, block_index
+            ASSERT ({b room_data_start + ({b enemy_record} - 1) * ROOM_PACKED_SIZE + block_index * ROOM_PLANE_SIZE + {b enemy_record + 2}} & ($80 >> {b enemy_record + 1})) = 0, Enemy must not overlap a lower-layer block
+        EDUP
+        DUP enemy_index, earlier_enemy
+            ASSERT ({b enemy_record} != {b enemy_data_start + earlier_enemy * 3}) || ({b enemy_record + 1} != {b enemy_data_start + earlier_enemy * 3 + 1}) || ({b enemy_record + 2} != {b enemy_data_start + earlier_enemy * 3 + 2}), Enemies must not overlap
+        EDUP
+        UNDEFINE enemy_record
     EDUP
 
 map_data_start:

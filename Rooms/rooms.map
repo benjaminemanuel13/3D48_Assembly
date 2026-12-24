@@ -1,5 +1,5 @@
-; For each room: block planes in block_table order, then enemy planes in
-; enemy_table order. Each object has eight lower-layer rows, then eight upper.
+; For each room: block planes in block_table order.
+; Each block has eight lower-layer rows, then eight upper.
 ; Bit 7 is the first column and bit 0 is the last column.
 room01:
     ; Block 1
@@ -40,26 +40,8 @@ room01:
     db %00000000
     db %00000000
 
-    ; Enemy 1
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00001000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
 room01_end:
-    ASSERT room01_end - room01 = ROOM_PACKED_SIZE, Room 1 must contain two planes per object
+    ASSERT room01_end - room01 = ROOM_PACKED_SIZE, Room 1 must contain two planes per block
 
 room02:
     ; Block 1
@@ -100,23 +82,5 @@ room02:
     db %00000000
     db %00000000
 
-    ; Enemy 1
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
-    db %00000000
 room02_end:
-    ASSERT room02_end - room02 = ROOM_PACKED_SIZE, Room 2 must contain two planes per object
+    ASSERT room02_end - room02 = ROOM_PACKED_SIZE, Room 2 must contain two planes per block

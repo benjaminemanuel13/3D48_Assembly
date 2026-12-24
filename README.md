@@ -28,18 +28,24 @@ module uses the 48K beeper and does not require an AY sound chip.
 See `music_instructions.txt` for editing the melody or replacing the music module.
 
 Rooms are defined consecutively in `Rooms\rooms.map` under their own labels
-(`room01`, `room02`, etc.). For each block in `block_table` order, followed by
-each enemy in `enemy_table` order, provide two layers of eight bytes: the lower
+(`room01`, `room02`, etc.). For each block in `block_table` order, provide two
+layers of eight bytes: the lower
 layer first, then the upper layer. Each byte represents one row of eight tiles;
 bit 7 is the first column and bit 0 is the last. Set a bit to place that object
 on the tile. Use zero bytes for an unused layer. Objects cannot share a tile in
 the same layer; assembly checks this for every room.
 
 Each room ends with a size assertion; keep this pattern when adding rooms.
-Adding a block or enemy also requires adding its two layers to every room.
+Adding a block also requires adding its two layers to every room.
 `room_count` is calculated automatically. The game unpacks the current room
 into a buffer shared by rendering, collision, starting height and player
 occlusion. `current_room_number` is its one-based room number.
+
+`Rooms\enemies.map` contains one `db RoomNo, X, Y` line per enemy. Room numbers
+are one-based; X is the column and Y the row, both zero-based from 0 to 7.
+Each entry places the first sprite in `enemy_table` on the lower layer. Entries
+may appear in any room order. An enemy cannot share its tile with another enemy
+or a lower-layer block; invalid records fail assembly.
 
 `Rooms\map.map` defines one row per room, in the same order as `rooms.map`.
 Each row contains North, South, East and West destination room numbers.
@@ -63,14 +69,14 @@ editing the map or sprites. Foreground objects cover the
 player where their opaque pixels overlap.
 The second layer is one block height above the first, even where the first layer
 is empty. Blocks in that layer have walkable tops two block heights above the
-floor; either layer can contain solid enemies.
+floor; enemies occupy the lower layer.
 An upper-layer block also prevents entry from below when the lower tile is empty.
 
 Enemy sprites are listed in `enemy_table` in
 `Sprites\enemies.asm`; each is 27 x 30 pixels (three 10-pixel block heights),
-using `.` for transparent, `X` for black and `#` for white. Add another sprite
-and append its address to the table to extend the enemy set, then add its two
-bit planes to each room. Enemies remain solid at every player height. The game
+using `.` for transparent, `X` for black and `#` for white. The room enemy list
+currently selects the first sprite in the table for every enemy. Enemies remain
+solid at every player height. The game
 internally uses values 1 through 127 for blocks and 128 through 255 for enemies.
 
 ## Requirements
